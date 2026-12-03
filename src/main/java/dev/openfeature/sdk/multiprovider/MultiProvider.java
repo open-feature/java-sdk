@@ -11,7 +11,10 @@ import dev.openfeature.sdk.HookContext;
 import dev.openfeature.sdk.Metadata;
 import dev.openfeature.sdk.MultiProviderHookExecutor;
 import dev.openfeature.sdk.ProviderEvaluation;
+import dev.openfeature.sdk.ProviderState;
 import dev.openfeature.sdk.Value;
+import dev.openfeature.sdk.exceptions.FatalError;
+import dev.openfeature.sdk.exceptions.GeneralError;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -22,6 +25,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.BiFunction;
@@ -37,6 +41,9 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>Hooks registered on the child providers are executed around each child evaluation, so a child
  * provider's own hooks observe the evaluation it takes part in.
+ *
+ * <p>Child lifecycle events are aggregated using worst-status precedence. A failed initialization
+ * does not shut down the children: a child can recover by emitting a ready event later.
  */
 @Slf4j
 public class MultiProvider extends EventProvider {
@@ -49,6 +56,7 @@ public class MultiProvider extends EventProvider {
 
     private final List<FeatureProvider> providers;
     private final Strategy strategy;
+    private final MultiProviderStatusTracker statusTracker = new MultiProviderStatusTracker(this::emit);
 
     // side-channel for hook-context not passed to resolvers; assumes before/resolve share a thread
     private final ThreadLocal<HookExecutionContext> localHookExecutionContext = new ThreadLocal<>();
@@ -138,12 +146,13 @@ public class MultiProvider extends EventProvider {
 
         List<Metadata> providersMetadata = new ArrayList<>(providers.size());
 
+        statusTracker.attach(providers);
         var executorService = Executors.newFixedThreadPool(Math.min(INIT_THREADS_COUNT, providers.size()));
         try {
             Collection<Callable<Void>> tasks = new ArrayList<>(providers.size());
             for (FeatureProvider provider : providers) {
                 tasks.add(() -> {
-                    provider.initialize(evaluationContext, domain);
+                    statusTracker.initialize(provider, evaluationContext, domain);
                     return null;
                 });
                 providersMetadata.add(provider.getMetadata());
@@ -151,24 +160,33 @@ public class MultiProvider extends EventProvider {
 
             metadataBuilder.originalMetadata(Collections.unmodifiableList(providersMetadata));
 
+            metadata = metadataBuilder.build();
             List<Future<Void>> results = executorService.invokeAll(tasks);
+            ExecutionException failure = null;
             for (Future<Void> result : results) {
-                // re-throws any provider initialize exception, wrapped in an ExecutionException
-                result.get();
+                try {
+                    result.get();
+                } catch (ExecutionException error) {
+                    if (failure == null) {
+                        failure = error;
+                    }
+                }
             }
-        } catch (Exception e) {
-            // on any provider init failure, shut down via the standard path to avoid a limbo state
-            try {
-                shutdown();
-            } catch (Exception shutdownEx) {
-                log.error("error during shutdown after failed initialize", shutdownEx);
+            ProviderState state = statusTracker.initialized();
+            if (state == ProviderState.FATAL) {
+                throw new FatalError("A child provider failed initialization fatally", failure);
             }
-            throw e;
+            // A failed child may have recovered while another child was still initializing.
+            // Report the current aggregate state instead of reviving that historical error.
+            if (failure != null && state == ProviderState.ERROR) {
+                throw failure;
+            }
+            if (state == ProviderState.ERROR) {
+                throw new GeneralError("A child provider emitted an error during initialization");
+            }
         } finally {
             executorService.shutdown();
         }
-
-        metadata = metadataBuilder.build();
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP")
@@ -289,6 +307,7 @@ public class MultiProvider extends EventProvider {
     @Override
     public void shutdown() {
         log.debug("shutdown begin");
+        statusTracker.detach();
         for (FeatureProvider provider : providers) {
             try {
                 provider.shutdown();
