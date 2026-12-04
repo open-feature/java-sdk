@@ -167,6 +167,9 @@ public class MultiProvider extends EventProvider {
                 try {
                     result.get();
                 } catch (ExecutionException error) {
+                    if (error.getCause() instanceof Error) {
+                        throw error;
+                    }
                     if (failure == null) {
                         failure = error;
                     }

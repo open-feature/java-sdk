@@ -2,6 +2,7 @@ package dev.openfeature.sdk.multiprovider;
 
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,11 +28,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @Timeout(10)
 class MultiProviderEventsTest {
@@ -67,6 +71,26 @@ class MultiProviderEventsTest {
         assertNotNull(ready.poll(1, TimeUnit.SECONDS));
         assertEquals(ProviderState.READY, api.getClient().getProviderState());
         assertTrue(api.getClient().getBooleanValue("flag", false));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void propagatesJvmInitializationErrors(boolean precedingRecoverableFailure) {
+        InMemoryProvider broken = new InMemoryProvider(Map.of()) {
+            @Override
+            public void initialize(EvaluationContext context) {
+                throw new NoClassDefFoundError("missing-provider-dependency");
+            }
+        };
+        List<FeatureProvider> children = precedingRecoverableFailure
+                ? List.of(new RecoveringProvider(new ProviderNotReadyError()), broken)
+                : List.of(broken);
+        multiProvider = new RecordingMultiProvider(children);
+
+        OpenFeatureError failure = assertThrows(OpenFeatureError.class, () -> api.setProviderAndWait(multiProvider));
+        ExecutionException initializationFailure = assertInstanceOf(ExecutionException.class, failure.getCause());
+        assertInstanceOf(NoClassDefFoundError.class, initializationFailure.getCause());
+        assertEquals(ProviderState.ERROR, api.getClient().getProviderState());
     }
 
     @Test
