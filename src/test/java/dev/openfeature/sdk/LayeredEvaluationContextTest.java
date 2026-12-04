@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
@@ -225,6 +227,34 @@ class LayeredEvaluationContextTest {
             assertNotNull(layeredContext.keySet());
             assertEquals(apiContext.asMap(), layeredContext.asMap());
             assertEquals(apiContext.asUnmodifiableMap(), layeredContext.asUnmodifiableMap());
+        }
+
+        @Test
+        void unmodifiableMapDoesNotCopyTheValues() {
+            EvaluationContext invocation = immutableContextWithStructure();
+            LayeredEvaluationContext layeredContext = new LayeredEvaluationContext(null, null, null, invocation);
+
+            assertSame(
+                    invocation.asUnmodifiableMap().get("structure"),
+                    layeredContext.asUnmodifiableMap().get("structure"));
+        }
+
+        @Test
+        void mapCopiesTheValues() {
+            EvaluationContext invocation = immutableContextWithStructure();
+            LayeredEvaluationContext layeredContext = new LayeredEvaluationContext(null, null, null, invocation);
+
+            Map<String, Value> map = layeredContext.asMap();
+            map.put("added", new Value("added"));
+
+            assertEquals(invocation.asUnmodifiableMap().get("structure"), map.get("structure"));
+            assertNotSame(invocation.asUnmodifiableMap().get("structure"), map.get("structure"));
+            assertFalse(layeredContext.asUnmodifiableMap().containsKey("added"));
+        }
+
+        private EvaluationContext immutableContextWithStructure() {
+            return new ImmutableContext(
+                    Map.of("structure", new Value(new ImmutableStructure(Map.of("key", new Value("value"))))));
         }
     }
 
