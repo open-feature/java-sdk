@@ -11,7 +11,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -129,14 +129,17 @@ class MultiProviderTest extends BaseStrategyTest {
 
     @SneakyThrows
     @Test
-    void continuesWhenShutdownFailsAfterInitializeFailure() {
+    void leavesAllChildrenRunningAfterInitializeFailure() {
         doThrow(new GeneralError()).when(mockProvider1).initialize(any(), isNull());
-        MultiProvider multiProvider = spy(new MultiProvider(List.of(mockProvider1)));
-        doThrow(new RuntimeException("shutdown failed")).when(multiProvider).shutdown();
-
-        assertThrows(ExecutionException.class, () -> multiProvider.initialize(null));
-
-        verify(multiProvider).shutdown();
+        MultiProvider multiProvider = new MultiProvider(List.of(mockProvider1, mockProvider2));
+        try {
+            assertThrows(ExecutionException.class, () -> multiProvider.initialize(null));
+            verify(mockProvider1, never()).shutdown();
+            verify(mockProvider2, never()).shutdown();
+            assertNotNull(multiProvider.getMetadata());
+        } finally {
+            multiProvider.shutdown();
+        }
     }
 
     @Test
