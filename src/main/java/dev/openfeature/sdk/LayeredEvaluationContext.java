@@ -25,7 +25,7 @@ public class LayeredEvaluationContext implements EvaluationContext {
     // Lazily computed resolved attribute map for this layered context.
     // This must be invalidated whenever the underlying layers change.
     private Map<String, Value> cachedMap;
-    // Lazily computed copy of the resolved attributes, which asMap() hands out copies of.
+    // Lazily computed merge of each layer's asMap(). asMap() returns copies of this map.
     // This must be invalidated whenever the underlying layers change.
     private Map<String, Value> cachedCopiedMap;
 
@@ -228,9 +228,14 @@ public class LayeredEvaluationContext implements EvaluationContext {
 
     @Override
     public Map<String, Value> asMap() {
-        // Copy the layers' values once, so callers can't mutate the layers through them.
+        if (keySet != null && keySet.isEmpty()) {
+            return new HashMap<>(0);
+        }
+
+        // Merge each layer's asMap() once per context. This can't reuse the read-only map,
+        // because that map shares the layers' values.
         if (cachedCopiedMap == null) {
-            cachedCopiedMap = mergeLayers(EvaluationContext::asMap);
+            cachedCopiedMap = Collections.unmodifiableMap(mergeLayers(EvaluationContext::asMap));
         }
         // Return a defensive copy so callers can't mutate our cached map.
         return new HashMap<>(cachedCopiedMap);

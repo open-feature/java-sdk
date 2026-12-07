@@ -265,14 +265,16 @@ class LayeredEvaluationContextTest {
         }
 
         @Test
-        void mapIncludesHookContextAddedAfterACall() {
+        void mapsIncludeHookContextAddedAfterACall() {
             LayeredEvaluationContext layeredContext = new LayeredEvaluationContext(
                     null, null, null, new ImmutableContext(Map.of("invocation", new Value("i"))));
             layeredContext.asMap();
+            layeredContext.asUnmodifiableMap();
 
             layeredContext.putHookContext(new ImmutableContext(Map.of("hook", new Value("h"))));
 
             assertTrue(layeredContext.asMap().containsKey("hook"));
+            assertTrue(layeredContext.asUnmodifiableMap().containsKey("hook"));
         }
 
         private EvaluationContext immutableContextWithStructure() {
