@@ -25,6 +25,9 @@ public class LayeredEvaluationContext implements EvaluationContext {
     // Lazily computed resolved attribute map for this layered context.
     // This must be invalidated whenever the underlying layers change.
     private Map<String, Value> cachedMap;
+    // Lazily computed copy of the resolved attributes, which asMap() hands out copies of.
+    // This must be invalidated whenever the underlying layers change.
+    private Map<String, Value> cachedCopiedMap;
 
     /**
      * Constructor for LayeredEvaluationContext.
@@ -225,8 +228,12 @@ public class LayeredEvaluationContext implements EvaluationContext {
 
     @Override
     public Map<String, Value> asMap() {
-        // Merge each layer's own copy, so callers can't mutate our cached map or the layers' values.
-        return mergeLayers(EvaluationContext::asMap);
+        // Copy the layers' values once, so callers can't mutate the layers through them.
+        if (cachedCopiedMap == null) {
+            cachedCopiedMap = mergeLayers(EvaluationContext::asMap);
+        }
+        // Return a defensive copy so callers can't mutate our cached map.
+        return new HashMap<>(cachedCopiedMap);
     }
 
     @Override
@@ -312,5 +319,6 @@ public class LayeredEvaluationContext implements EvaluationContext {
         this.hookContexts.add(context);
         this.keySet = null;
         this.cachedMap = null;
+        this.cachedCopiedMap = null;
     }
 }

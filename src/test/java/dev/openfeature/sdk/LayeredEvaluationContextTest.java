@@ -252,6 +252,29 @@ class LayeredEvaluationContextTest {
             assertFalse(layeredContext.asUnmodifiableMap().containsKey("added"));
         }
 
+        @Test
+        void mapReusesTheCopiesItMade() {
+            EvaluationContext invocation = immutableContextWithStructure();
+            LayeredEvaluationContext layeredContext = new LayeredEvaluationContext(null, null, null, invocation);
+
+            Map<String, Value> first = layeredContext.asMap();
+            Map<String, Value> second = layeredContext.asMap();
+
+            assertNotSame(first, second);
+            assertSame(first.get("structure"), second.get("structure"));
+        }
+
+        @Test
+        void mapIncludesHookContextAddedAfterACall() {
+            LayeredEvaluationContext layeredContext = new LayeredEvaluationContext(
+                    null, null, null, new ImmutableContext(Map.of("invocation", new Value("i"))));
+            layeredContext.asMap();
+
+            layeredContext.putHookContext(new ImmutableContext(Map.of("hook", new Value("h"))));
+
+            assertTrue(layeredContext.asMap().containsKey("hook"));
+        }
+
         private EvaluationContext immutableContextWithStructure() {
             return new ImmutableContext(
                     Map.of("structure", new Value(new ImmutableStructure(Map.of("key", new Value("value"))))));
