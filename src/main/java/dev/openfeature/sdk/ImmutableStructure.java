@@ -22,6 +22,22 @@ import lombok.ToString;
 @SuppressWarnings({"PMD.BeanMembersShouldSerialize", "checkstyle:MissingJavadocType"})
 public final class ImmutableStructure extends AbstractStructure {
 
+    @ToString.Exclude
+    private transient volatile Boolean flatStrings;
+
+    boolean containsOnlyStrings() {
+        Boolean cached = flatStrings;
+        if (cached == null) {
+            cached = attributes.entrySet().stream()
+                    .allMatch(entry -> entry.getKey() != null
+                            && entry.getValue() != null
+                            && entry.getValue().getClass() == Value.class
+                            && entry.getValue().isString());
+            flatStrings = cached;
+        }
+        return cached;
+    }
+
     static final ImmutableStructure EMPTY = new ImmutableStructure(Collections.emptyMap());
 
     /**

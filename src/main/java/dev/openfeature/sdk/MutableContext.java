@@ -22,6 +22,21 @@ public class MutableContext implements EvaluationContext {
     @Delegate(excludes = DelegateExclusions.class)
     private final MutableStructure structure;
 
+    Object inspectProjectionKey(String key, Object previous) {
+        Map<String, Value> attributes = structure.attributes;
+        if (attributes.isEmpty()) {
+            return previous;
+        }
+        Value value = attributes.get(key);
+        if (attributes.size() == 1 && value != null) {
+            return StringStructureContext.isSafeValue(value) ? null : StringStructureContext.UNSAFE;
+        }
+        if (!StringStructureContext.areSafeAttributes(attributes)) {
+            return StringStructureContext.UNSAFE;
+        }
+        return attributes.containsKey(key) ? null : previous;
+    }
+
     public MutableContext() {
         this(new HashMap<>());
     }
