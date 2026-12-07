@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -17,6 +18,18 @@ import org.junit.jupiter.api.Test;
 class StringStructureContextTest {
     private static final String KEY = "env";
     private final StringStructureContext east = new StringStructureContext(KEY, Map.of("host", "east"));
+
+    @Test
+    void inspectingStringsPreservesEqualityAndHashCode() {
+        var first = new ImmutableStructure(Map.of("host", new Value("east")));
+        var second = new ImmutableStructure(first.asMap());
+        int originalHash = first.hashCode();
+
+        assertTrue(first.containsOnlyStrings());
+        assertEquals(second, first);
+        assertEquals(originalHash, first.hashCode());
+        assertEquals(second.hashCode(), first.hashCode());
+    }
 
     @Test
     void snapshotsInputAndReturnsIndependentMutableMaps() {
@@ -105,7 +118,7 @@ class StringStructureContextTest {
     }
 
     @Test
-    void declinesUnsupportedValuesInOtherAttributes() throws InstantiationException {
+    void declinesUnsupportedValuesInOtherAttributes() {
         for (Value unsupported : List.of(
                 new Value(),
                 new Value(7L),

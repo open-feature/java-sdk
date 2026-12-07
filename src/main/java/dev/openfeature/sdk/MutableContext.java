@@ -27,10 +27,6 @@ public class MutableContext implements EvaluationContext {
         if (attributes.isEmpty()) {
             return previous;
         }
-        Value value = attributes.get(key);
-        if (attributes.size() == 1 && value != null) {
-            return StringStructureContext.isSafeValue(value) ? null : StringStructureContext.UNSAFE;
-        }
         if (!StringStructureContext.areSafeAttributes(attributes)) {
             return StringStructureContext.UNSAFE;
         }

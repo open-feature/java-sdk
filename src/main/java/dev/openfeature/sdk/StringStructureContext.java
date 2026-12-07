@@ -1,6 +1,5 @@
 package dev.openfeature.sdk;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import lombok.experimental.Delegate;
@@ -11,25 +10,22 @@ public final class StringStructureContext implements EvaluationContext {
     static final Object UNSAFE = new Object();
 
     private final String key;
-    private final Map<String, String> strings;
-    private final Value token;
+    private final Object token = new Object();
 
-    @Delegate(excludes = ObjectMapView.class)
+    @Delegate
     private final EvaluationContext context;
 
     public StringStructureContext(String key, Map<String, String> strings) {
         this.key = Objects.requireNonNull(key);
-        this.strings = Map.copyOf(strings);
-        Map<String, Value> values = new HashMap<>();
-        this.strings.forEach((name, value) -> values.put(name, new Value(value)));
-        this.token = new Value(new ImmutableStructure(values));
-        this.context = new ImmutableContext(Map.of(key, token));
+        Map<String, Value> values = HashMapUtils.forEntries(strings.size());
+        strings.forEach(
+                (name, value) -> values.put(Objects.requireNonNull(name), new Value(Objects.requireNonNull(value))));
+        this.context = new ImmutableContext(Map.of(key, new Value(new ImmutableStructure(values))));
     }
 
     public static Object tokenForObjectMap(EvaluationContext context, String key) {
         if (context instanceof StringStructureContext) {
-            StringStructureContext own = (StringStructureContext) context;
-            return own.key.equals(key) ? own.token : null;
+            return inspectLayer(context, key, null);
         }
         if (context != null && context.getClass() == LayeredEvaluationContext.class) {
             return ((LayeredEvaluationContext) context).certifiedObjectMapToken(key);
@@ -72,13 +68,6 @@ public final class StringStructureContext implements EvaluationContext {
     }
 
     @Override
-    public Map<String, Object> asObjectMap() {
-        Map<String, Object> result = new HashMap<>();
-        result.put(key, new HashMap<>(strings));
-        return result;
-    }
-
-    @Override
     public boolean equals(Object other) {
         return context.equals(other);
     }
@@ -86,9 +75,5 @@ public final class StringStructureContext implements EvaluationContext {
     @Override
     public int hashCode() {
         return context.hashCode();
-    }
-
-    private interface ObjectMapView {
-        Map<String, Object> asObjectMap();
     }
 }

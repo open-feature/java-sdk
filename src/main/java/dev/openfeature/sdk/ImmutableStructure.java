@@ -23,7 +23,8 @@ import lombok.ToString;
 public final class ImmutableStructure extends AbstractStructure {
 
     @ToString.Exclude
-    private transient volatile Boolean flatStrings;
+    @EqualsAndHashCode.Exclude
+    private volatile Boolean flatStrings;
 
     boolean containsOnlyStrings() {
         Boolean cached = flatStrings;
