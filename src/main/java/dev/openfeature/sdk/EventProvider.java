@@ -20,7 +20,8 @@ import lombok.extern.slf4j.Slf4j;
  * {@link ProviderEvent#PROVIDER_ERROR } accordingly when
  * {@link FeatureProvider#initialize(EvaluationContext)} completes successfully
  * or with error, so these events need not be emitted manually during
- * initialization.
+ * initialization. A status-changing event processed during initialization takes precedence
+ * over the automatic ready status and notification after successful initialization.
  *
  * @see FeatureProvider
  */

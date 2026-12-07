@@ -3,6 +3,7 @@ package dev.openfeature.sdk;
 import dev.openfeature.sdk.exceptions.OpenFeatureError;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -10,6 +11,9 @@ class FeatureProviderStateManager implements EventProviderListener {
     private final FeatureProvider delegate;
     private final AtomicBoolean isInitialized = new AtomicBoolean();
     private final AtomicReference<ProviderState> state = new AtomicReference<>(ProviderState.NOT_READY);
+
+    // Guarded by this monitor, together with event-driven status transitions.
+    private boolean initializationEventPending;
 
     public FeatureProviderStateManager(FeatureProvider delegate) {
         this.delegate = delegate;
@@ -28,7 +32,13 @@ class FeatureProviderStateManager implements EventProviderListener {
         }
         try {
             delegate.initialize(evaluationContext, domain);
-            setState(ProviderState.READY);
+            synchronized (this) {
+                // An event may already have established a more recent status during initialization.
+                if (isInitialized.get() && state.get() == ProviderState.NOT_READY) {
+                    setState(ProviderState.READY);
+                    initializationEventPending = true;
+                }
+            }
         } catch (OpenFeatureError openFeatureError) {
             if (ErrorCode.PROVIDER_FATAL.equals(openFeatureError.getErrorCode())) {
                 setState(ProviderState.FATAL);
@@ -46,23 +56,37 @@ class FeatureProviderStateManager implements EventProviderListener {
 
     public void shutdown() {
         delegate.shutdown();
-        setState(ProviderState.NOT_READY);
-        isInitialized.set(false);
+        synchronized (this) {
+            initializationEventPending = false;
+            setState(ProviderState.NOT_READY);
+            isInitialized.set(false);
+        }
+    }
+
+    /** Dispatch the automatic ready notification unless a provider event has superseded it. */
+    synchronized void runInitializationHandler(Consumer<FeatureProvider> afterInit) {
+        if (initializationEventPending) {
+            initializationEventPending = false;
+            afterInit.accept(delegate);
+        }
     }
 
     @Override
-    public void onEmit(ProviderEvent event, ProviderEventDetails details) {
+    public synchronized void onEmit(ProviderEvent event, ProviderEventDetails details) {
+        ProviderState eventState;
         if (ProviderEvent.PROVIDER_ERROR.equals(event)) {
-            if (details != null && details.getErrorCode() == ErrorCode.PROVIDER_FATAL) {
-                setState(ProviderState.FATAL);
-            } else {
-                setState(ProviderState.ERROR);
-            }
+            eventState = details != null && details.getErrorCode() == ErrorCode.PROVIDER_FATAL
+                    ? ProviderState.FATAL
+                    : ProviderState.ERROR;
         } else if (ProviderEvent.PROVIDER_STALE.equals(event)) {
-            setState(ProviderState.STALE);
+            eventState = ProviderState.STALE;
         } else if (ProviderEvent.PROVIDER_READY.equals(event)) {
-            setState(ProviderState.READY);
+            eventState = ProviderState.READY;
+        } else {
+            return;
         }
+        initializationEventPending = false;
+        setState(eventState);
     }
 
     private void setState(ProviderState state) {

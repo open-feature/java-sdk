@@ -256,7 +256,11 @@ class ProviderRepository {
         try {
             if (ProviderState.NOT_READY.equals(newManager.getState())) {
                 newManager.initialize(openFeatureAPI.getEvaluationContext(), domain);
-                afterInit.accept(newManager.getProvider());
+                // Match the event emitter's lock order: API lock before the state manager monitor.
+                // Keep initialization itself outside these locks so providers can emit and await events.
+                try (var ignored = openFeatureAPI.lock.readLockAutoCloseable()) {
+                    newManager.runInitializationHandler(afterInit);
+                }
             }
             shutDownOld(oldManager, afterShutdown);
         } catch (OpenFeatureError e) {

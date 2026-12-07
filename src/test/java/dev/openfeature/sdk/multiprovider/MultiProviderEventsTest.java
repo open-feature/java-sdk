@@ -31,6 +31,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -227,6 +228,55 @@ class MultiProviderEventsTest {
         api.setProviderAndWait(multiProvider);
         await().untilAsserted(
                         () -> assertEquals(ProviderState.STALE, api.getClient().getProviderState()));
+    }
+
+    @Test
+    void asyncInitializationPreservesStaleAndOnlyNotifiesReadyAfterRecovery() throws Exception {
+        CountDownLatch previousShutdown = new CountDownLatch(1);
+        InMemoryProvider previous = new InMemoryProvider(Map.of()) {
+            @Override
+            public void shutdown() {
+                super.shutdown();
+                previousShutdown.countDown();
+            }
+        };
+        api.setProviderAndWait(previous);
+        InMemoryProvider child = new InMemoryProvider(Map.of()) {
+            @Override
+            public void initialize(EvaluationContext context) throws Exception {
+                super.initialize(context);
+                emitProviderStale(EMPTY).await();
+            }
+        };
+        multiProvider = new RecordingMultiProvider(List.of(child)) {
+            @Override
+            public Awaitable emit(ProviderEvent event, ProviderEventDetails details) {
+                Awaitable emitted = super.emit(event, details);
+                if (event == ProviderEvent.PROVIDER_STALE) {
+                    // Force delivery before the outer SDK commits successful initialization.
+                    emitted.await();
+                }
+                return emitted;
+            }
+        };
+        AtomicInteger readyEvents = new AtomicInteger();
+        api.onProviderReady(details -> {
+            if (multiProvider.getMetadata().getName().equals(details.getProviderName())) {
+                readyEvents.incrementAndGet();
+            }
+        });
+
+        api.setProvider(multiProvider);
+        // The previous provider is shut down after initialization and its automatic notification.
+        assertTrue(previousShutdown.await(1, TimeUnit.SECONDS));
+        assertEquals(ProviderState.STALE, api.getClient().getProviderState());
+
+        child.emitProviderReady(EMPTY).await();
+        await().untilAsserted(
+                        () -> assertEquals(ProviderState.READY, api.getClient().getProviderState()));
+        // Drain event handlers before checking that only the recovery produced a ready notification.
+        api.shutdown();
+        assertEquals(1, readyEvents.get());
     }
 
     @Test
