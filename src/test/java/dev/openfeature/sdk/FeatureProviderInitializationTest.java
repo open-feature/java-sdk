@@ -1,8 +1,10 @@
 package dev.openfeature.sdk;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.openfeature.sdk.exceptions.FatalError;
 import dev.openfeature.sdk.providers.memory.InMemoryProvider;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -68,6 +70,16 @@ class FeatureProviderInitializationTest {
 
         assertEquals(ProviderState.READY, manager.getState());
         assertEquals(1, automaticReady.get());
+    }
+
+    @Test
+    void ordinaryProviderReadyEventDoesNotHideSubsequentInitializationFailure() {
+        manager = managerDuringInitialization(() -> {
+            manager.onEmit(ProviderEvent.PROVIDER_READY, null);
+            throw new FatalError("initialization failed after ready");
+        });
+        assertThrows(FatalError.class, () -> manager.initialize(null));
+        assertEquals(ProviderState.FATAL, manager.getState());
     }
 
     @Test

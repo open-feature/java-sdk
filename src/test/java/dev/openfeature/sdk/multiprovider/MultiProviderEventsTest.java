@@ -230,6 +230,68 @@ class MultiProviderEventsTest {
                         () -> assertEquals(ProviderState.STALE, api.getClient().getProviderState()));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void startupStaleNotifiesReadyOnlyAfterRecovery(boolean waitForInit) throws Exception {
+        InMemoryProvider child = new InMemoryProvider(Map.of()) {
+            @Override
+            public void initialize(EvaluationContext context) throws Exception {
+                super.initialize(context);
+                emitProviderStale(EMPTY).await();
+            }
+        };
+        multiProvider = new RecordingMultiProvider(List.of(child));
+        AtomicInteger readyEvents = new AtomicInteger();
+        AtomicInteger staleEvents = new AtomicInteger();
+        CountDownLatch staleDelivered = new CountDownLatch(1);
+        multiProvider.addEventObserver((event, details) -> {
+            if (event == ProviderEvent.PROVIDER_STALE) {
+                staleDelivered.countDown();
+            }
+        });
+        api.onProviderReady(details -> readyEvents.incrementAndGet());
+        api.onProviderStale(details -> staleEvents.incrementAndGet());
+        if (waitForInit) {
+            api.setProviderAndWait(multiProvider);
+            assertEquals(ProviderState.STALE, api.getClient().getProviderState());
+        } else {
+            api.setProvider(multiProvider);
+        }
+        assertTrue(staleDelivered.await(1, TimeUnit.SECONDS));
+        assertEquals(ProviderState.STALE, api.getClient().getProviderState());
+        child.emitProviderReady(EMPTY).await();
+        multiProvider.emitProviderConfigurationChanged(EMPTY).await();
+        assertEquals(ProviderState.READY, api.getClient().getProviderState());
+        // Drain handlers so a delayed automatic READY cannot escape the count assertion.
+        api.shutdown();
+        assertEquals(1, readyEvents.get());
+        assertEquals(1, staleEvents.get());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void unrecoveredFatalInitializationNotifiesErrorOnce(boolean waitForInit) throws Exception {
+        multiProvider = new RecordingMultiProvider(List.of(new RecoveringProvider(new FatalError())));
+        AtomicInteger errors = new AtomicInteger();
+        CountDownLatch delivered = new CountDownLatch(1);
+        api.onProviderError(details -> errors.incrementAndGet());
+        multiProvider.addEventObserver((event, details) -> {
+            if (event == ProviderEvent.PROVIDER_ERROR) {
+                delivered.countDown();
+            }
+        });
+        if (waitForInit) {
+            assertThrows(FatalError.class, () -> api.setProviderAndWait(multiProvider));
+            assertEquals(ProviderState.FATAL, api.getClient().getProviderState());
+        } else {
+            api.setProvider(multiProvider);
+        }
+        assertTrue(delivered.await(1, TimeUnit.SECONDS));
+        assertEquals(ProviderState.FATAL, api.getClient().getProviderState());
+        api.shutdown();
+        assertEquals(1, errors.get());
+    }
+
     @Test
     void asyncInitializationPreservesStaleAndOnlyNotifiesReadyAfterRecovery() throws Exception {
         CountDownLatch previousShutdown = new CountDownLatch(1);
@@ -313,7 +375,8 @@ class MultiProviderEventsTest {
     void retainsRecoveryWhileOtherChildrenAreStillInitializing() throws Exception {
         RecoveringProvider child = new RecoveringProvider(new ProviderNotReadyError());
         InMemoryProvider other = new InMemoryProvider(Map.of());
-        MultiProviderStatusTracker tracker = new MultiProviderStatusTracker((event, details) -> {});
+        MultiProviderStatusTracker tracker =
+                new MultiProviderStatusTracker((event, details) -> {}, (event, details) -> {});
         try {
             tracker.attach(List.of(child, other));
             assertThrows(ProviderNotReadyError.class, () -> tracker.initialize(child, null, null));

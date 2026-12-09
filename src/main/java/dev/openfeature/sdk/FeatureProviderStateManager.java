@@ -14,6 +14,7 @@ class FeatureProviderStateManager implements EventProviderListener {
 
     // Guarded by this monitor, together with event-driven status transitions.
     private boolean initializationEventPending;
+    private boolean initializationStatusSupplied;
 
     public FeatureProviderStateManager(FeatureProvider delegate) {
         this.delegate = delegate;
@@ -27,37 +28,56 @@ class FeatureProviderStateManager implements EventProviderListener {
     }
 
     public void initialize(EvaluationContext evaluationContext, String domain) throws Exception {
-        if (isInitialized.getAndSet(true)) {
-            return;
+        synchronized (this) {
+            if (isInitialized.getAndSet(true)) {
+                return;
+            }
+            initializationStatusSupplied = false;
         }
         try {
             delegate.initialize(evaluationContext, domain);
             synchronized (this) {
                 // An event may already have established a more recent status during initialization.
-                if (isInitialized.get() && state.get() == ProviderState.NOT_READY) {
+                if (!initializationStatusSupplied && isInitialized.get() && state.get() == ProviderState.NOT_READY) {
                     setState(ProviderState.READY);
                     initializationEventPending = true;
                 }
             }
         } catch (OpenFeatureError openFeatureError) {
-            if (ErrorCode.PROVIDER_FATAL.equals(openFeatureError.getErrorCode())) {
-                setState(ProviderState.FATAL);
-            } else {
-                setState(ProviderState.ERROR);
-            }
-            isInitialized.set(false);
+            initializationFailed(
+                    ErrorCode.PROVIDER_FATAL.equals(openFeatureError.getErrorCode())
+                            ? ProviderState.FATAL
+                            : ProviderState.ERROR);
             throw openFeatureError;
         } catch (Exception e) {
-            setState(ProviderState.ERROR);
-            isInitialized.set(false);
+            initializationFailed(ProviderState.ERROR);
             throw e;
         }
+    }
+
+    private synchronized void initializationFailed(ProviderState failureState) {
+        // A composite already committed its outcome before allowing recovery events through.
+        if (!initializationStatusSupplied) {
+            setState(failureState);
+        }
+        isInitialized.set(false);
+    }
+
+    synchronized boolean hasInitializationStatus() {
+        return initializationStatusSupplied;
+    }
+
+    @Override
+    public synchronized void onInitializationEvent(ProviderEvent event, ProviderEventDetails details) {
+        initializationStatusSupplied = true;
+        onEmit(event, details);
     }
 
     public void shutdown() {
         delegate.shutdown();
         synchronized (this) {
             initializationEventPending = false;
+            initializationStatusSupplied = false;
             setState(ProviderState.NOT_READY);
             isInitialized.set(false);
         }

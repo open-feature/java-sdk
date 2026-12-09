@@ -15,6 +15,7 @@ import dev.openfeature.sdk.ProviderState;
 import dev.openfeature.sdk.Value;
 import dev.openfeature.sdk.exceptions.FatalError;
 import dev.openfeature.sdk.exceptions.GeneralError;
+import dev.openfeature.sdk.internal.ConfigurableThreadFactory;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -44,6 +45,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>Child lifecycle events are aggregated using worst-status precedence. A failed initialization
  * does not shut down the children: a child can recover by emitting a ready event later.
+ * Aggregate events are delivered asynchronously in tracker transition order.
  */
 @Slf4j
 public class MultiProvider extends EventProvider {
@@ -56,7 +58,8 @@ public class MultiProvider extends EventProvider {
 
     private final List<FeatureProvider> providers;
     private final Strategy strategy;
-    private final MultiProviderStatusTracker statusTracker = new MultiProviderStatusTracker(this::emit);
+    private final MultiProviderStatusTracker statusTracker =
+            new MultiProviderStatusTracker(this::emit, this::emitInitializationEvent);
 
     // side-channel for hook-context not passed to resolvers; assumes before/resolve share a thread
     private final ThreadLocal<HookExecutionContext> localHookExecutionContext = new ThreadLocal<>();
@@ -82,6 +85,9 @@ public class MultiProvider extends EventProvider {
      * @param strategy  the strategy (if {@code null}, {@link FirstMatchStrategy} is used)
      */
     public MultiProvider(List<FeatureProvider> providers, Strategy strategy) {
+        // Queue whole deliveries so tracker transition order is preserved through the SDK state update.
+        super(Executors.newSingleThreadExecutor(
+                new ConfigurableThreadFactory("openfeature-multiprovider-event-emitter-thread", true)));
         this.providers = Collections.unmodifiableList(new ArrayList<>(providers));
         this.strategy = Objects.requireNonNull(strategy, "strategy must not be null");
     }

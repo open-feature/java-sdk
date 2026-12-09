@@ -27,11 +27,15 @@ final class MultiProviderStatusTracker {
     private final Map<EventProvider, BiConsumer<ProviderEvent, ProviderEventDetails>> observers =
             new IdentityHashMap<>();
     private final BiConsumer<ProviderEvent, ProviderEventDetails> emitter;
+    private final BiConsumer<ProviderEvent, ProviderEventDetails> initializationEmitter;
     private boolean initialized;
     private boolean closed;
 
-    MultiProviderStatusTracker(BiConsumer<ProviderEvent, ProviderEventDetails> emitter) {
+    MultiProviderStatusTracker(
+            BiConsumer<ProviderEvent, ProviderEventDetails> emitter,
+            BiConsumer<ProviderEvent, ProviderEventDetails> initializationEmitter) {
         this.emitter = emitter;
+        this.initializationEmitter = initializationEmitter;
     }
 
     /** Attach children before starting any of their initialization tasks. */
@@ -79,13 +83,17 @@ final class MultiProviderStatusTracker {
 
     /** Enable runtime status notifications after all child initialization tasks complete. */
     synchronized ProviderState initialized() {
-        initialized = true;
         ProviderState state = aggregateState();
-        // READY and initialization errors are emitted by the outer SDK lifecycle.
-        if (state == ProviderState.STALE) {
-            emitter.accept(
-                    ProviderEvent.PROVIDER_STALE, ProviderEventDetails.builder().build());
+        ProviderEventDetails initialDetails = null;
+        for (Map.Entry<FeatureProvider, ProviderState> entry : states.entrySet()) {
+            if (entry.getValue() == state && details.get(entry.getKey()) != null) {
+                initialDetails = details.get(entry.getKey());
+                break;
+            }
         }
+        // Commit SDK state and queue its notification before a child can publish a recovery.
+        emitStatus(state, initialDetails, initializationEmitter);
+        initialized = true;
         return state;
     }
 
@@ -130,14 +138,21 @@ final class MultiProviderStatusTracker {
         if (!initialized || aggregate == previous) {
             return;
         }
+        emitStatus(aggregate, eventDetails, emitter);
+    }
+
+    private void emitStatus(
+            ProviderState aggregate,
+            ProviderEventDetails eventDetails,
+            BiConsumer<ProviderEvent, ProviderEventDetails> target) {
         ProviderEventDetails forwarded =
                 eventDetails == null ? ProviderEventDetails.builder().build() : eventDetails;
         switch (aggregate) {
             case READY:
-                emitter.accept(ProviderEvent.PROVIDER_READY, forwarded);
+                target.accept(ProviderEvent.PROVIDER_READY, forwarded);
                 break;
             case STALE:
-                emitter.accept(ProviderEvent.PROVIDER_STALE, forwarded);
+                target.accept(ProviderEvent.PROVIDER_STALE, forwarded);
                 break;
             case FATAL:
             case ERROR:
@@ -151,7 +166,7 @@ final class MultiProviderStatusTracker {
                         break;
                     }
                 }
-                emitter.accept(
+                target.accept(
                         ProviderEvent.PROVIDER_ERROR,
                         forwarded.toBuilder().errorCode(code).build());
                 break;

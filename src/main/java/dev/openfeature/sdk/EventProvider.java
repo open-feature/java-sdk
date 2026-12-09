@@ -4,6 +4,7 @@ import dev.openfeature.sdk.internal.AutoCloseableReentrantReadWriteLock;
 import dev.openfeature.sdk.internal.ConfigurableThreadFactory;
 import dev.openfeature.sdk.internal.TriConsumer;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -29,8 +30,23 @@ import lombok.extern.slf4j.Slf4j;
 public abstract class EventProvider implements FeatureProvider {
     private EventProviderListener eventProviderListener;
     private final List<BiConsumer<ProviderEvent, ProviderEventDetails>> eventObservers = new CopyOnWriteArrayList<>();
-    private final ExecutorService emitterExecutor =
-            Executors.newCachedThreadPool(new ConfigurableThreadFactory("openfeature-event-emitter-thread", true));
+    private final ExecutorService emitterExecutor;
+
+    /** Creates a provider with concurrent asynchronous event delivery. */
+    public EventProvider() {
+        this(Executors.newCachedThreadPool(new ConfigurableThreadFactory("openfeature-event-emitter-thread", true)));
+    }
+
+    /**
+     * Creates a provider using the supplied executor for asynchronous event delivery.
+     *
+     * <p>The provider owns the executor and shuts it down in {@link #shutdown()}.
+     *
+     * @param emitterExecutor executor used to deliver events
+     */
+    protected EventProvider(ExecutorService emitterExecutor) {
+        this.emitterExecutor = Objects.requireNonNull(emitterExecutor);
+    }
 
     void setEventProviderListener(EventProviderListener eventProviderListener) {
         this.eventProviderListener = eventProviderListener;
@@ -160,6 +176,31 @@ public abstract class EventProvider implements FeatureProvider {
         });
 
         return awaitable;
+    }
+
+    /**
+     * Establish an explicit initialization outcome and queue its event notification.
+     *
+     * <p>Call once during initialization, before allowing subsequent status transitions. The SDK
+     * records this outcome synchronously and suppresses its automatic initialization status and
+     * notification. Exceptions from initialization still propagate to callers waiting for it.
+     * Delivery of this event and subsequent events must use an ordered asynchronous executor.
+     *
+     * @param event ready, stale, or error initialization event
+     * @param details event details, including the error code for an error outcome
+     * @return an awaitable for asynchronous event delivery; do not await while holding the API lock
+     */
+    protected Awaitable emitInitializationEvent(ProviderEvent event, ProviderEventDetails details) {
+        if (event != ProviderEvent.PROVIDER_READY
+                && event != ProviderEvent.PROVIDER_STALE
+                && event != ProviderEvent.PROVIDER_ERROR) {
+            throw new IllegalArgumentException("Initialization requires a ready, stale, or error event");
+        }
+        final var listener = this.eventProviderListener;
+        if (listener != null) {
+            listener.onInitializationEvent(event, details);
+        }
+        return emit(event, details);
     }
 
     /**
