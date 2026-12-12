@@ -3,6 +3,7 @@ package dev.openfeature.sdk;
 import dev.openfeature.sdk.exceptions.OpenFeatureError;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -10,6 +11,10 @@ class FeatureProviderStateManager implements EventProviderListener {
     private final FeatureProvider delegate;
     private final AtomicBoolean isInitialized = new AtomicBoolean();
     private final AtomicReference<ProviderState> state = new AtomicReference<>(ProviderState.NOT_READY);
+
+    // Guarded by this monitor, together with event-driven status transitions.
+    private boolean initializationEventPending;
+    private boolean initializationStatusSupplied;
 
     public FeatureProviderStateManager(FeatureProvider delegate) {
         this.delegate = delegate;
@@ -23,46 +28,85 @@ class FeatureProviderStateManager implements EventProviderListener {
     }
 
     public void initialize(EvaluationContext evaluationContext, String domain) throws Exception {
-        if (isInitialized.getAndSet(true)) {
-            return;
+        synchronized (this) {
+            if (isInitialized.getAndSet(true)) {
+                return;
+            }
+            initializationStatusSupplied = false;
         }
         try {
             delegate.initialize(evaluationContext, domain);
-            setState(ProviderState.READY);
-        } catch (OpenFeatureError openFeatureError) {
-            if (ErrorCode.PROVIDER_FATAL.equals(openFeatureError.getErrorCode())) {
-                setState(ProviderState.FATAL);
-            } else {
-                setState(ProviderState.ERROR);
+            synchronized (this) {
+                // An event may already have established a more recent status during initialization.
+                if (!initializationStatusSupplied && isInitialized.get() && state.get() == ProviderState.NOT_READY) {
+                    setState(ProviderState.READY);
+                    initializationEventPending = true;
+                }
             }
-            isInitialized.set(false);
+        } catch (OpenFeatureError openFeatureError) {
+            initializationFailed(
+                    ErrorCode.PROVIDER_FATAL.equals(openFeatureError.getErrorCode())
+                            ? ProviderState.FATAL
+                            : ProviderState.ERROR);
             throw openFeatureError;
         } catch (Exception e) {
-            setState(ProviderState.ERROR);
-            isInitialized.set(false);
+            initializationFailed(ProviderState.ERROR);
             throw e;
         }
     }
 
-    public void shutdown() {
-        delegate.shutdown();
-        setState(ProviderState.NOT_READY);
+    private synchronized void initializationFailed(ProviderState failureState) {
+        // A composite already committed its outcome before allowing recovery events through.
+        if (!initializationStatusSupplied) {
+            setState(failureState);
+        }
         isInitialized.set(false);
     }
 
+    synchronized boolean hasInitializationStatus() {
+        return initializationStatusSupplied;
+    }
+
     @Override
-    public void onEmit(ProviderEvent event, ProviderEventDetails details) {
-        if (ProviderEvent.PROVIDER_ERROR.equals(event)) {
-            if (details != null && details.getErrorCode() == ErrorCode.PROVIDER_FATAL) {
-                setState(ProviderState.FATAL);
-            } else {
-                setState(ProviderState.ERROR);
-            }
-        } else if (ProviderEvent.PROVIDER_STALE.equals(event)) {
-            setState(ProviderState.STALE);
-        } else if (ProviderEvent.PROVIDER_READY.equals(event)) {
-            setState(ProviderState.READY);
+    public synchronized void onInitializationEvent(ProviderEvent event, ProviderEventDetails details) {
+        initializationStatusSupplied = true;
+        onEmit(event, details);
+    }
+
+    public void shutdown() {
+        delegate.shutdown();
+        synchronized (this) {
+            initializationEventPending = false;
+            initializationStatusSupplied = false;
+            setState(ProviderState.NOT_READY);
+            isInitialized.set(false);
         }
+    }
+
+    /** Dispatch the automatic ready notification unless a provider event has superseded it. */
+    synchronized void runInitializationHandler(Consumer<FeatureProvider> afterInit) {
+        if (initializationEventPending) {
+            initializationEventPending = false;
+            afterInit.accept(delegate);
+        }
+    }
+
+    @Override
+    public synchronized void onEmit(ProviderEvent event, ProviderEventDetails details) {
+        ProviderState eventState;
+        if (ProviderEvent.PROVIDER_ERROR.equals(event)) {
+            eventState = details != null && details.getErrorCode() == ErrorCode.PROVIDER_FATAL
+                    ? ProviderState.FATAL
+                    : ProviderState.ERROR;
+        } else if (ProviderEvent.PROVIDER_STALE.equals(event)) {
+            eventState = ProviderState.STALE;
+        } else if (ProviderEvent.PROVIDER_READY.equals(event)) {
+            eventState = ProviderState.READY;
+        } else {
+            return;
+        }
+        initializationEventPending = false;
+        setState(eventState);
     }
 
     private void setState(ProviderState state) {
