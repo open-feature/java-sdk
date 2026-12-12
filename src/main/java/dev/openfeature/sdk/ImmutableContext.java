@@ -23,6 +23,22 @@ public final class ImmutableContext implements EvaluationContext {
     @Delegate(excludes = DelegateExclusions.class)
     private final ImmutableStructure structure;
 
+    @ToString.Exclude
+    private volatile Boolean stringProjectionSafe;
+
+    boolean isStringProjectionSafe() {
+        Boolean cached = stringProjectionSafe;
+        if (cached == null) {
+            cached = StringStructureContext.areSafeAttributes(structure.attributes);
+            stringProjectionSafe = cached;
+        }
+        return cached;
+    }
+
+    boolean containsProjectionKey(String key) {
+        return structure.attributes.containsKey(key);
+    }
+
     // Lazily computed hash code, safe because this class is immutable.
     private volatile Integer cachedHashCode;
 
