@@ -20,6 +20,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatcher;
 
 class EventsTest {
@@ -701,6 +704,19 @@ class EventsTest {
 
     @Nested
     class HandlerRemoval {
+        @Specification(
+                number = "5.2.7",
+                text = "The API and client MUST provide a function allowing the removal of event handlers.")
+        @ParameterizedTest
+        @NullSource
+        @ValueSource(strings = "checkout")
+        void removingHandlerBeforeAnyRegistrationIsANoOp(String domain) {
+            Client client = api.getClient(domain);
+
+            assertThat(client.removeHandler(ProviderEvent.PROVIDER_CONFIGURATION_CHANGED, mockHandler()))
+                    .isSameAs(client);
+        }
+
         @Specification(
                 number = "5.2.7",
                 text = "The API and client MUST provide a function allowing the removal of event handlers.")
