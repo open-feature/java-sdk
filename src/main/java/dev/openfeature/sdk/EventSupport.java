@@ -89,7 +89,10 @@ class EventSupport {
      */
     public void removeClientHandler(String domain, ProviderEvent event, Consumer<EventDetails> handler) {
         domain = Optional.ofNullable(domain).orElse(DEFAULT_CLIENT_UUID);
-        Optional.ofNullable(handlerStores.get(domain)).ifPresent(store -> store.removeHandler(event, handler));
+        HandlerStore store = handlerStores.get(domain);
+        if (store != null) {
+            store.removeHandler(event, handler);
+        }
     }
 
     /**
