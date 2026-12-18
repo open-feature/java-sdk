@@ -71,11 +71,36 @@ class DefaultHookDataTest {
     }
 
     @Test
+    void shouldPromoteAfterOverwritingTheFirstEntry() {
+        var hookData = new DefaultHookData();
+
+        hookData.set("key1", "original");
+        hookData.set("key1", "updated");
+        hookData.set("key2", "second");
+
+        assertEquals("updated", hookData.get("key1"));
+        assertEquals("second", hookData.get("key2"));
+    }
+
+    @Test
     void shouldSupportNullValues() {
         var hookData = new DefaultHookData();
 
         hookData.set("nullKey", null);
         assertNull(hookData.get("nullKey"));
         assertNull(hookData.get("nullKey", String.class));
+    }
+
+    @Test
+    void shouldSupportNullKeysBeforeAndAfterPromotion() {
+        var hookData = new DefaultHookData();
+
+        hookData.set(null, "first");
+        assertEquals("first", hookData.get(null));
+        assertNull(hookData.get("key"));
+
+        hookData.set("key", "second");
+        assertEquals("first", hookData.get(null));
+        assertEquals("second", hookData.get("key"));
     }
 }
