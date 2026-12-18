@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * LayeredEvaluationContext implements EvaluationContext by layering multiple contexts:
@@ -24,6 +25,9 @@ public class LayeredEvaluationContext implements EvaluationContext {
     // Lazily computed resolved attribute map for this layered context.
     // This must be invalidated whenever the underlying layers change.
     private Map<String, Value> cachedMap;
+    // Lazily computed merge of each layer's asMap(). asMap() returns copies of this map.
+    // This must be invalidated whenever the underlying layers change.
+    private Map<String, Value> cachedCopiedMap;
 
     /**
      * Constructor for LayeredEvaluationContext.
@@ -187,6 +191,12 @@ public class LayeredEvaluationContext implements EvaluationContext {
             return cachedMap;
         }
 
+        // The cached map is read-only, so it can share the layers' values instead of copying them.
+        cachedMap = Collections.unmodifiableMap(mergeLayers(EvaluationContext::asUnmodifiableMap));
+        return cachedMap;
+    }
+
+    private HashMap<String, Value> mergeLayers(Function<EvaluationContext, Map<String, Value>> layerMap) {
         HashMap<String, Value> map;
         if (keySet != null) {
             // use helper to size the map based on expected entries
@@ -196,32 +206,39 @@ public class LayeredEvaluationContext implements EvaluationContext {
         }
 
         if (apiContext != null) {
-            map.putAll(apiContext.asMap());
+            map.putAll(layerMap.apply(apiContext));
         }
         if (transactionContext != null) {
-            map.putAll(transactionContext.asMap());
+            map.putAll(layerMap.apply(transactionContext));
         }
         if (clientContext != null) {
-            map.putAll(clientContext.asMap());
+            map.putAll(layerMap.apply(clientContext));
         }
         if (invocationContext != null) {
-            map.putAll(invocationContext.asMap());
+            map.putAll(layerMap.apply(invocationContext));
         }
         if (hookContexts != null) {
             for (int i = 0; i < hookContexts.size(); i++) {
                 EvaluationContext hookContext = hookContexts.get(i);
-                map.putAll(hookContext.asMap());
+                map.putAll(layerMap.apply(hookContext));
             }
         }
-
-        cachedMap = Collections.unmodifiableMap(map);
-        return cachedMap;
+        return map;
     }
 
     @Override
     public Map<String, Value> asMap() {
+        if (keySet != null && keySet.isEmpty()) {
+            return new HashMap<>(0);
+        }
+
+        // Merge each layer's asMap() once per context. This can't reuse the read-only map,
+        // because that map shares the layers' values.
+        if (cachedCopiedMap == null) {
+            cachedCopiedMap = Collections.unmodifiableMap(mergeLayers(EvaluationContext::asMap));
+        }
         // Return a defensive copy so callers can't mutate our cached map.
-        return new HashMap<>(getResolvedMap());
+        return new HashMap<>(cachedCopiedMap);
     }
 
     @Override
@@ -307,5 +324,6 @@ public class LayeredEvaluationContext implements EvaluationContext {
         this.hookContexts.add(context);
         this.keySet = null;
         this.cachedMap = null;
+        this.cachedCopiedMap = null;
     }
 }
