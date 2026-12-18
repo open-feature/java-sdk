@@ -38,6 +38,12 @@ class MutableStructureTest {
     }
 
     @Test
+    void getValueOnNullAttributesReturnsNull() {
+        MutableStructure m1 = new MutableStructure(null);
+        assertNull(m1.getValue("someKey"));
+    }
+
+    @Test
     void unequalMutableStructuresAreNotEqual() {
         MutableStructure m1 = new MutableStructure();
         m1.add("key1", "val1");
