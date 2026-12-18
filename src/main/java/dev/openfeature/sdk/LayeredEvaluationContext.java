@@ -292,6 +292,22 @@ public class LayeredEvaluationContext implements EvaluationContext {
         return getResolvedMap().hashCode();
     }
 
+    Object certifiedObjectMapToken(String key) {
+        if (keySet != null && keySet.isEmpty()) {
+            return null;
+        }
+        Object token = StringStructureContext.inspectLayer(apiContext, key, null);
+        token = StringStructureContext.inspectLayer(transactionContext, key, token);
+        token = StringStructureContext.inspectLayer(clientContext, key, token);
+        token = StringStructureContext.inspectLayer(invocationContext, key, token);
+        if (hookContexts != null) {
+            for (int i = 0; i < hookContexts.size(); i++) {
+                token = StringStructureContext.inspectLayer(hookContexts.get(i), key, token);
+            }
+        }
+        return token == StringStructureContext.UNSAFE ? null : token;
+    }
+
     void putHookContext(EvaluationContext context) {
         if (context == null || context.isEmpty()) {
             return;
