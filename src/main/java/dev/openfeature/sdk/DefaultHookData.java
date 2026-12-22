@@ -1,20 +1,34 @@
 package dev.openfeature.sdk;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Default implementation of HookData.
  */
 public class DefaultHookData implements HookData {
-    private Map<String, Object> data;
+    // Holds null, a {key, value} array for one entry, or a map for two or more entries.
+    // One field keeps the object small for the many hooks that never set data.
+    private Object data;
 
     @Override
+    @SuppressWarnings("unchecked")
     public void set(String key, Object value) {
         if (data == null) {
-            data = new HashMap<>();
+            data = new Object[] {key, value};
+        } else if (data instanceof Object[]) {
+            Object[] entry = (Object[]) data;
+            if (Objects.equals(entry[0], key)) {
+                entry[1] = value;
+            } else {
+                Map<String, Object> map = HashMapUtils.forEntries(2);
+                map.put((String) entry[0], entry[1]);
+                map.put(key, value);
+                data = map;
+            }
+        } else {
+            ((Map<String, Object>) data).put(key, value);
         }
-        data.put(key, value);
     }
 
     @Override
@@ -22,7 +36,11 @@ public class DefaultHookData implements HookData {
         if (data == null) {
             return null;
         }
-        return data.get(key);
+        if (data instanceof Object[]) {
+            Object[] entry = (Object[]) data;
+            return Objects.equals(entry[0], key) ? entry[1] : null;
+        }
+        return ((Map<?, ?>) data).get(key);
     }
 
     @Override
