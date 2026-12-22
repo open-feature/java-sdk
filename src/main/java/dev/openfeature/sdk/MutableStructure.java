@@ -35,7 +35,8 @@ public class MutableStructure extends AbstractStructure {
     // getters
     @Override
     public Value getValue(String key) {
-        return attributes.get(key);
+        // a null backing map is a valid empty structure, so there is no value to return
+        return attributes == null ? null : attributes.get(key);
     }
 
     // adders
