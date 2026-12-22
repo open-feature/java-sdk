@@ -186,11 +186,12 @@ class ProviderRepository {
         }
 
         if (waitForInit) {
-            initializeProvider(domain, newStateManager, afterInit, afterShutdown, afterError, oldStateManager);
+            initializeProvider(domain, newStateManager, afterInit, afterShutdown, afterError, oldStateManager, true);
         } else {
             taskExecutor.submit(() -> {
                 // initialization happens in a different thread if we're not waiting for it
-                initializeProvider(domain, newStateManager, afterInit, afterShutdown, afterError, oldStateManager);
+                initializeProvider(
+                        domain, newStateManager, afterInit, afterShutdown, afterError, oldStateManager, false);
             });
         }
     }
@@ -252,11 +253,16 @@ class ProviderRepository {
             Consumer<FeatureProvider> afterInit,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
-            FeatureProviderStateManager oldManager) {
+            FeatureProviderStateManager oldManager,
+            boolean waitForInit) {
         try {
             if (ProviderState.NOT_READY.equals(newManager.getState())) {
                 newManager.initialize(openFeatureAPI.getEvaluationContext(), domain);
-                afterInit.accept(newManager.getProvider());
+                // Match the event emitter's lock order: API lock before the state manager monitor.
+                // Keep initialization itself outside these locks so providers can emit and await events.
+                try (var ignored = openFeatureAPI.lock.readLockAutoCloseable()) {
+                    newManager.runInitializationHandler(afterInit);
+                }
             }
             shutDownOld(oldManager, afterShutdown);
         } catch (OpenFeatureError e) {
@@ -264,13 +270,26 @@ class ProviderRepository {
                     "Exception when initializing feature provider {}",
                     newManager.getProvider().getClass().getName(),
                     e);
-            afterError.accept(newManager.getProvider(), e);
+            handleInitializationError(newManager, e, afterError, waitForInit);
         } catch (Exception e) {
             log.error(
                     "Exception when initializing feature provider {}",
                     newManager.getProvider().getClass().getName(),
                     e);
-            afterError.accept(newManager.getProvider(), new GeneralError(e));
+            handleInitializationError(newManager, new GeneralError(e), afterError, waitForInit);
+        }
+    }
+
+    private void handleInitializationError(
+            FeatureProviderStateManager manager,
+            OpenFeatureError error,
+            BiConsumer<FeatureProvider, OpenFeatureError> afterError,
+            boolean waitForInit) {
+        if (!manager.hasInitializationStatus()) {
+            afterError.accept(manager.getProvider(), error);
+        } else if (waitForInit) {
+            // The composite already queued the error before any recovery. Only propagate the failure.
+            throw error;
         }
     }
 
