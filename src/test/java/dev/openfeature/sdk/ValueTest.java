@@ -2,7 +2,9 @@ package dev.openfeature.sdk;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -175,5 +177,46 @@ class ValueTest {
         Value val1 = new Value("a");
         Value val2 = new Value("b");
         assertNotEquals(val1, val2);
+    }
+
+    @Test
+    void integerCaching() {
+        Value val1 = Value.objectToValue(1);
+        Value val2 = Value.objectToValue(1);
+        assertEquals(1, val1.asInteger());
+        assertSame(val1, val2);
+        assertSame(val1, val1.clone());
+    }
+
+    @Test
+    void longCaching() {
+        Value val1 = Value.objectToValue(1L);
+        Value val2 = Value.objectToValue(1L);
+        assertEquals(1L, val1.asLong());
+        assertSame(val1, val2);
+        assertSame(val1, val1.clone());
+    }
+
+    @Test
+    void booleanCaching() {
+        Value val1 = Value.objectToValue(true);
+        Value val2 = Value.objectToValue(true);
+        assertTrue(val1.asBoolean());
+        assertSame(val1, val2);
+        assertSame(val1, val1.clone());
+        Value val3 = Value.objectToValue(false);
+        Value val4 = Value.objectToValue(false);
+        assertFalse(val3.asBoolean());
+        assertSame(val3, val4);
+        assertSame(val3, val3.clone());
+    }
+
+    @Test
+    void nullCaching() {
+        Value val1 = Value.objectToValue(null);
+        Value val2 = Value.objectToValue(null);
+        assertTrue(val1.isNull());
+        assertSame(val1, val2);
+        assertSame(val1, val1.clone());
     }
 }
