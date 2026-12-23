@@ -7,6 +7,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import lombok.EqualsAndHashCode;
 import lombok.SneakyThrows;
 import lombok.ToString;
@@ -20,6 +22,18 @@ import lombok.ToString;
 @EqualsAndHashCode
 @SuppressWarnings({"PMD.BeanMembersShouldSerialize", "checkstyle:MissingJavadocType", "checkstyle:NoFinalizer"})
 public class Value implements Cloneable {
+
+    private static final Value NULL = new Value();
+    private static final Value FALSE = new Value(Boolean.FALSE);
+    private static final Value TRUE = new Value(Boolean.TRUE);
+    private static final int INTEGER_CACHE_LOW = -128;
+    private static final int INTEGER_CACHE_HIGH = 128;
+    private static final Value[] INTEGER_CACHE = IntStream.range(INTEGER_CACHE_LOW, INTEGER_CACHE_HIGH)
+            .mapToObj(Value::new)
+            .toArray(Value[]::new);
+    private static final Value[] LONG_CACHE = LongStream.range(INTEGER_CACHE_LOW, INTEGER_CACHE_HIGH)
+            .mapToObj(Value::new)
+            .toArray(Value[]::new);
 
     private final Object innerObject;
 
@@ -294,11 +308,8 @@ public class Value implements Cloneable {
         if (this.isStructure()) {
             return new Value(new ImmutableStructure(this.asStructure().asUnmodifiableMap()));
         }
-        if (this.isInstant()) {
-            // Instant is immutable, so the same instance is safe to share and keeps its full precision.
-            return new Value(this.asInstant());
-        }
-        return new Value(this.asObject());
+        // all other types are immutable, so the same Value can be reused
+        return this;
     }
 
     /**
@@ -311,15 +322,15 @@ public class Value implements Cloneable {
         if (object instanceof Value) {
             return (Value) object;
         } else if (object == null) {
-            return new Value();
+            return NULL;
         } else if (object instanceof String) {
             return new Value((String) object);
         } else if (object instanceof Boolean) {
-            return new Value((Boolean) object);
+            return ((Boolean) object) ? TRUE : FALSE;
         } else if (object instanceof Integer) {
-            return new Value((Integer) object);
+            return getCachedInteger((Integer) object);
         } else if (object instanceof Long) {
-            return new Value((Long) object);
+            return getCachedLong((Long) object);
         } else if (object instanceof Double) {
             return new Value((Double) object);
         } else if (object instanceof Structure) {
@@ -334,5 +345,21 @@ public class Value implements Cloneable {
         } else {
             throw new TypeMismatchError("Flag value " + object + " had unexpected type " + object.getClass() + ".");
         }
+    }
+
+    private static final Value getCachedInteger(Integer value) {
+        int unboxed = value;
+        if (unboxed >= INTEGER_CACHE_LOW && unboxed < INTEGER_CACHE_HIGH) {
+            return INTEGER_CACHE[unboxed - INTEGER_CACHE_LOW];
+        }
+        return new Value(value);
+    }
+
+    private static final Value getCachedLong(Long value) {
+        long unboxed = value;
+        if (unboxed >= INTEGER_CACHE_LOW && unboxed < INTEGER_CACHE_HIGH) {
+            return LONG_CACHE[(int) unboxed - INTEGER_CACHE_LOW];
+        }
+        return new Value(value);
     }
 }
