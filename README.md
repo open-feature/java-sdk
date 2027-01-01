@@ -238,6 +238,12 @@ EvaluationContext reqCtx = new ImmutableContext(targetingKey, requestAttrs);
 boolean flagValue = client.getBooleanValue("some-flag", false, reqCtx);
 ```
 
+#### Identify an unchanged string-map attribute
+
+Use `new StringStructureContext("deployment", Map.of("region", "east"))` to store a snapshot of a string map under one attribute. A provider can call `StringStructureContext.tokenForObjectMap(context, "deployment")` on the effective evaluation context. Two non-null tokens that compare equal by reference (`==`) identify the same immutable value for this attribute. A change to another attribute can leave the token unchanged.
+
+A null token means the provider must read the context as usual. This can occur when a later layer overrides the attribute or a custom context supplies its own map conversion. The token applies only to the named attribute. Use it to reuse a result only when all other inputs to that result are also unchanged.
+
 ### Hooks
 
 [Hooks](https://openfeature.dev/docs/reference/concepts/hooks) allow for custom logic to be added at well-defined points of the flag evaluation life-cycle
