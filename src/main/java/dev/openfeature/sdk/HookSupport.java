@@ -2,6 +2,7 @@ package dev.openfeature.sdk;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -35,24 +36,26 @@ class HookSupport {
             Collection<Hook> clientHooks,
             Collection<Hook> apiHooks,
             FlagValueType type) {
-        List<Pair<Hook, HookContext>> hookContextPairs = new ArrayList<>();
-        addFilteredHooks(hookContextPairs, providerHooks, type);
-        addFilteredHooks(hookContextPairs, optionHooks, type);
-        addFilteredHooks(hookContextPairs, clientHooks, type);
-        addFilteredHooks(hookContextPairs, apiHooks, type);
-        hookSupportData.hooks = hookContextPairs;
+        List<Pair<Hook, HookContext>> hookContextPairs = Collections.emptyList();
+        hookContextPairs = addFilteredHooks(hookContextPairs, providerHooks, type);
+        hookContextPairs = addFilteredHooks(hookContextPairs, optionHooks, type);
+        hookContextPairs = addFilteredHooks(hookContextPairs, clientHooks, type);
+        hookSupportData.hooks = addFilteredHooks(hookContextPairs, apiHooks, type);
     }
 
-    private static void addFilteredHooks(
+    private static List<Pair<Hook, HookContext>> addFilteredHooks(
             List<Pair<Hook, HookContext>> dest, Collection<Hook> source, FlagValueType type) {
-        if (source.isEmpty()) {
-            return;
-        }
-        for (Hook hook : source) {
-            if (hook.supportsFlagValueType(type)) {
-                dest.add(Pair.of(hook, null));
+        if (!source.isEmpty()) {
+            for (Hook hook : source) {
+                if (hook.supportsFlagValueType(type)) {
+                    if (dest.isEmpty()) {
+                        dest = new ArrayList<>();
+                    }
+                    dest.add(Pair.of(hook, null));
+                }
             }
         }
+        return dest;
     }
 
     /**
