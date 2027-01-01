@@ -10,7 +10,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
-import dev.openfeature.sdk.Client;
 import dev.openfeature.sdk.ErrorCode;
 import dev.openfeature.sdk.EventProvider;
 import dev.openfeature.sdk.FeatureProvider;
@@ -88,6 +87,7 @@ public class ProviderSteps {
     private void setupMockProvider(ErrorCode errorCode, String errorMessage, ProviderState providerState)
             throws Exception {
         EventProvider mockProvider = spy(EventProvider.class);
+        configureMockEvaluations(mockProvider, errorCode, errorMessage);
 
         switch (providerState) {
             case NOT_READY:
@@ -96,31 +96,33 @@ public class ProviderSteps {
                         })
                         .when(mockProvider)
                         .initialize(any(), eq(providerState.name()));
+                OpenFeatureAPI.getInstance().setProvider(providerState.name(), mockProvider);
+                state.client = OpenFeatureAPI.getInstance().getClient(providerState.name());
                 break;
             case FATAL:
                 doThrow(new FatalError(errorMessage)).when(mockProvider).initialize(any(), eq(providerState.name()));
+                try {
+                    OpenFeatureAPI.getInstance().setProviderAndWait(providerState.name(), mockProvider);
+                } catch (FatalError expected) {
+                }
+                state.client = OpenFeatureAPI.getInstance().getClient(providerState.name());
                 break;
-        }
-        // Configure all evaluation methods with a single helper
-        configureMockEvaluations(mockProvider, errorCode, errorMessage);
-
-        OpenFeatureAPI.getInstance().setProvider(providerState.name(), mockProvider);
-        Client client = OpenFeatureAPI.getInstance().getClient(providerState.name());
-        state.client = client;
-
-        ProviderEventDetails details =
-                ProviderEventDetails.builder().errorCode(errorCode).build();
-        switch (providerState) {
-            case FATAL:
             case ERROR:
-                mockProvider.emitProviderReady(details).await();
-                mockProvider.emitProviderError(details).await();
-                break;
             case STALE:
-                mockProvider.emitProviderReady(details).await();
-                mockProvider.emitProviderStale(details).await();
+                OpenFeatureAPI.getInstance().setProviderAndWait(providerState.name(), mockProvider);
+                state.client = OpenFeatureAPI.getInstance().getClient(providerState.name());
+                ProviderEventDetails details =
+                        ProviderEventDetails.builder().errorCode(errorCode).build();
+                if (providerState == ProviderState.ERROR) {
+                    mockProvider.emitProviderError(details).await();
+                } else {
+                    mockProvider.emitProviderStale(details).await();
+                }
                 break;
             default:
+                OpenFeatureAPI.getInstance().setProviderAndWait(providerState.name(), mockProvider);
+                state.client = OpenFeatureAPI.getInstance().getClient(providerState.name());
+                break;
         }
     }
 
