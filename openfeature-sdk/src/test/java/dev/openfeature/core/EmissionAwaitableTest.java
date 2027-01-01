@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
 @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-class AwaitableTest {
+class EmissionAwaitableTest {
     @Test
     void waitingForFinishedIsANoOp() {
         var startTime = System.currentTimeMillis();
@@ -23,7 +23,7 @@ class AwaitableTest {
 
     @Test
     void waitingForNotFinishedWaitsEvenWhenInterrupted() throws InterruptedException {
-        var awaitable = new Awaitable();
+        var awaitable = new EmissionAwaitable();
         var mayProceed = new AtomicBoolean(false);
 
         var thread = new Thread(() -> {
@@ -45,7 +45,7 @@ class AwaitableTest {
 
     @Test
     void callingWakeUpWakesUpAllWaitingThreads() throws InterruptedException {
-        var awaitable = new Awaitable();
+        var awaitable = new EmissionAwaitable();
         var isRunning = new AtomicInteger();
 
         Runnable runnable = () -> {

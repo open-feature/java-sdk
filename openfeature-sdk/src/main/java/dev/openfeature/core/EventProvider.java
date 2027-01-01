@@ -107,7 +107,7 @@ public abstract class EventProvider implements FeatureProvider {
             return Awaitable.FINISHED;
         }
 
-        final var awaitable = new Awaitable();
+        final var awaitable = new EmissionAwaitable();
 
         // These calls need to be executed on a different thread to prevent deadlocks when the provider initialization
         // relies on a ready event to be emitted

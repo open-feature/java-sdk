@@ -9,7 +9,6 @@ import dev.openfeature.api.FlagValueType;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.Reason;
-import dev.openfeature.api.SharedHookContext;
 import dev.openfeature.api.exceptions.ExceptionUtils;
 import dev.openfeature.api.exceptions.OpenFeatureError;
 import java.util.Collections;

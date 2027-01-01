@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 
-import dev.openfeature.api.Awaitable;
 import dev.openfeature.api.Client;
 import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
@@ -111,7 +110,7 @@ class OpenFeatureClientTest implements HookFixtures {
     @Test
     @DisplayName("Should not call evaluation methods when the provider has state NOT_READY")
     void shouldNotCallEvaluationMethodsWhenProviderIsInNotReadyState() {
-        var awaitable = new Awaitable();
+        var awaitable = new EmissionAwaitable();
         var provider = TestProvider.builder().initWaitsFor(awaitable).initsToReady();
         OpenFeatureAPI api = new OpenFeatureAPI();
         api.setProvider("shouldNotCallEvaluationMethodsWhenProviderIsInNotReadyState", provider);
