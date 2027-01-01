@@ -12,16 +12,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-class FeatureProviderStateManager implements EventProviderListener {
+class FeatureProviderStateManager {
     private final FeatureProvider delegate;
     private final AtomicBoolean isInitialized = new AtomicBoolean();
     private final AtomicReference<ProviderState> state = new AtomicReference<>(ProviderState.NOT_READY);
 
     public FeatureProviderStateManager(FeatureProvider delegate) {
         this.delegate = delegate;
-        if (delegate instanceof EventProvider) {
-            ((EventProvider) delegate).setEventProviderListener(this);
-        }
     }
 
     public void initialize(EvaluationContext evaluationContext) throws Exception {
@@ -56,7 +53,6 @@ class FeatureProviderStateManager implements EventProviderListener {
         isInitialized.set(false);
     }
 
-    @Override
     public void onEmit(ProviderEvent event, ProviderEventDetails details) {
         if (ProviderEvent.PROVIDER_ERROR.equals(event)) {
             if (details != null && details.getErrorCode() == ErrorCode.PROVIDER_FATAL) {

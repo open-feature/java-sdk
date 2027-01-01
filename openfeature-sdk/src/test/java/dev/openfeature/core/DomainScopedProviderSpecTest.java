@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import dev.openfeature.api.EvaluationContext;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.ProviderEvaluation;

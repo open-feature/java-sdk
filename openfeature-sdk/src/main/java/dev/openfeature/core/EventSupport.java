@@ -1,5 +1,6 @@
 package dev.openfeature.core;
 
+import dev.openfeature.api.Awaitable;
 import dev.openfeature.api.EventDetails;
 import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.core.internal.ConfigurableThreadFactory;
@@ -13,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +32,8 @@ class EventSupport {
     private static final String DEFAULT_CLIENT_UUID = UUID.randomUUID().toString();
     private final Map<String, HandlerStore> handlerStores = new ConcurrentHashMap<>();
     private final HandlerStore globalHandlerStore = new HandlerStore();
+    private final ExecutorService emitterExecutor =
+            Executors.newCachedThreadPool(new ConfigurableThreadFactory("openfeature-event-emitter-thread", true));
     private final ExecutorService taskExecutor =
             Executors.newCachedThreadPool(new ConfigurableThreadFactory("openfeature-event-handler-thread", true));
 
@@ -140,18 +144,50 @@ class EventSupport {
     }
 
     /**
-     * Stop the event handler task executor and block until either termination has completed
+     * Process an event a provider emitted. Runs on its own thread, because providers may emit while
+     * {@link dev.openfeature.api.FeatureProvider#initialize} is running and the API lock is held.
+     *
+     * @param emission updates the provider state and runs the handlers
+     * @return completes when the emission has been processed
+     */
+    public Awaitable processEmission(Runnable emission) {
+        var awaitable = new EmissionAwaitable();
+        try {
+            emitterExecutor.execute(() -> {
+                try {
+                    emission.run();
+                } catch (Exception e) {
+                    log.error("Exception when processing a provider event", e);
+                } finally {
+                    awaitable.wakeup();
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            log.debug("Dropped a provider event, the API is shut down");
+            return Awaitable.FINISHED;
+        }
+        return awaitable;
+    }
+
+    /**
+     * Stop processing events and running handlers, and block until either termination has completed
      * or timeout period has elapsed.
      */
     public void shutdown() {
-        taskExecutor.shutdown();
+        // emissions hand handlers to the task executor, so they have to finish first
+        shutdown(emitterExecutor, "Emitter");
+        shutdown(taskExecutor, "Task");
+    }
+
+    private static void shutdown(ExecutorService executor, String name) {
+        executor.shutdown();
         try {
-            if (!taskExecutor.awaitTermination(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-                log.warn("Task executor did not terminate before the timeout period had elapsed");
-                taskExecutor.shutdownNow();
+            if (!executor.awaitTermination(SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                log.warn("{} executor did not terminate before the timeout period had elapsed", name);
+                executor.shutdownNow();
             }
         } catch (InterruptedException e) {
-            taskExecutor.shutdownNow();
+            executor.shutdownNow();
             Thread.currentThread().interrupt();
         }
     }

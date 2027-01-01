@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import dev.openfeature.api.Client;
 import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.ProviderEventDetails;
@@ -19,7 +20,6 @@ import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Reason;
 import dev.openfeature.api.Value;
 import dev.openfeature.api.exceptions.FatalError;
-import dev.openfeature.core.EventProvider;
 import dev.openfeature.core.OpenFeatureAPI;
 import dev.openfeature.core.e2e.State;
 import dev.openfeature.core.providers.memory.Flag;

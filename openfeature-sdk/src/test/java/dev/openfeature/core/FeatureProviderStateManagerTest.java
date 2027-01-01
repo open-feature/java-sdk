@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.ProviderEvent;

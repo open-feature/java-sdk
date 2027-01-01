@@ -2,6 +2,7 @@ package dev.openfeature.core.multiprovider;
 
 import dev.openfeature.api.ClientMetadata;
 import dev.openfeature.api.EvaluationContext;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagValueType;
@@ -10,7 +11,6 @@ import dev.openfeature.api.HookContext;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.Value;
-import dev.openfeature.core.EventProvider;
 import dev.openfeature.core.MultiProviderHookExecutor;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;

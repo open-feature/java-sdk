@@ -1,12 +1,12 @@
 package dev.openfeature.core.testutils;
 
 import dev.openfeature.api.EvaluationContext;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.Value;
-import dev.openfeature.core.EventProvider;
 import java.util.function.Consumer;
 
 public class TestStackedEmitCallsProvider extends EventProvider {

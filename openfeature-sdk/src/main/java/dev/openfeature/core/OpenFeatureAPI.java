@@ -4,6 +4,7 @@ import dev.openfeature.api.Client;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventBus;
 import dev.openfeature.api.EventDetails;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.ImmutableContext;
@@ -308,7 +309,18 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
 
     private void attachEventProvider(FeatureProvider provider) {
         if (provider instanceof EventProvider) {
-            ((EventProvider) provider).attach(this::runHandlersForProvider, this.lock);
+            // the event support of this moment: after a shutdown, events of old providers go nowhere
+            final EventSupport currentEventSupport = eventSupport;
+            ((EventProvider) provider)
+                    .attach((event, details) ->
+                            currentEventSupport.processEmission(() -> processProviderEvent(provider, event, details)));
+        }
+    }
+
+    private void processProviderEvent(FeatureProvider provider, ProviderEvent event, ProviderEventDetails details) {
+        try (AutoCloseableLock ignored = lock.readLockAutoCloseable()) {
+            providerRepository.onProviderEvent(provider, event, details);
+            runHandlersForProvider(provider, event, details);
         }
     }
 
@@ -437,6 +449,7 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
             // Complete shutdown without holding lock to avoid deadlock.
             // Pending tasks (e.g., initializeProvider) may need the read lock to emit events.
             providerRepository.completeShutdown(managersToShutdown);
+            managersToShutdown.forEach(manager -> detachEventProvider(manager.getProvider()));
             eventSupport.shutdown();
 
             try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {

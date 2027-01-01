@@ -1,6 +1,8 @@
 package dev.openfeature.core;
 
 import dev.openfeature.api.FeatureProvider;
+import dev.openfeature.api.ProviderEvent;
+import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.exceptions.GeneralError;
 import dev.openfeature.api.exceptions.OpenFeatureError;
@@ -97,6 +99,16 @@ class ProviderRepository {
                 .map(this.stateManagers::get)
                 .orElse(this.defaultStateManger.get())
                 .getState();
+    }
+
+    /**
+     * Brings the state of the provider in line with an event it emitted.
+     */
+    void onProviderEvent(FeatureProvider provider, ProviderEvent event, ProviderEventDetails details) {
+        FeatureProviderStateManager stateManager = getExistingStateManagerForProvider(provider);
+        if (stateManager != null) {
+            stateManager.onEmit(event, details);
+        }
     }
 
     public List<String> getDomainsForProvider(FeatureProvider provider) {
