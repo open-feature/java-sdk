@@ -164,7 +164,7 @@
         <dependency>
             <groupId>org.awaitility</groupId>
             <artifactId>awaitility</artifactId>
-            <version>4.4.0</version>
+            <version>4.4.1</version>
             <scope>test</scope>
         </dependency>
 
@@ -304,7 +304,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.6.1</version>
+                <version>3.7.0</version>
                 <configuration>
                     <argLine>
                         ${surefireArgLine}
@@ -322,7 +322,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
-                <version>3.6.1</version>
+                <version>3.7.0</version>
                 <configuration>
                     <argLine>
                         ${surefireArgLine}
@@ -670,7 +670,7 @@
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-source-plugin</artifactId>
-                        <version>3.4.0</version>
+                        <version>3.5.0</version>
                         <executions>
                             <execution>
                                 <id>attach-sources</id>
@@ -841,7 +841,7 @@
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-surefire-plugin</artifactId>
-                        <version>3.6.1</version>
+                        <version>3.7.0</version>
                         <configuration>
                             <argLine>
                                 ${surefireArgLine}
@@ -857,7 +857,7 @@
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-failsafe-plugin</artifactId>
-                        <version>3.6.1</version>
+                        <version>3.7.0</version>
                         <configuration>
                             <argLine>
                                 ${org.mockito.agent.argline}
