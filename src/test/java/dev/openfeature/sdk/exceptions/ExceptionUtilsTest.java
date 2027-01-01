@@ -37,7 +37,8 @@ class ExceptionUtilsTest {
                     Arguments.of(ErrorCode.INVALID_CONTEXT, InvalidContextError.class),
                     Arguments.of(ErrorCode.PARSE_ERROR, ParseError.class),
                     Arguments.of(ErrorCode.TARGETING_KEY_MISSING, TargetingKeyMissingError.class),
-                    Arguments.of(ErrorCode.TYPE_MISMATCH, TypeMismatchError.class));
+                    Arguments.of(ErrorCode.TYPE_MISMATCH, TypeMismatchError.class),
+                    Arguments.of(ErrorCode.PROVIDER_FATAL, FatalError.class));
         }
     }
 }

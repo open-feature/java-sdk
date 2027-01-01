@@ -28,6 +28,8 @@ public class ExceptionUtils {
                 return new InvalidContextError(errorMessage);
             case PROVIDER_NOT_READY:
                 return new ProviderNotReadyError(errorMessage);
+            case PROVIDER_FATAL:
+                return new FatalError(errorMessage);
             default:
                 return new GeneralError(errorMessage);
         }
