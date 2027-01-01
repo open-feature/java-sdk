@@ -147,25 +147,25 @@ public class InMemoryProvider extends EventProvider {
         if (flag == null) {
             throw new FlagNotFoundError("flag " + key + " not found");
         }
-        if (flag.isDisabled()) {
+        if (flag.disabled()) {
             return ProviderEvaluation.<T>builder()
                     .reason(Reason.DISABLED.name())
                     .value(defaultValue)
-                    .flagMetadata(flag.getFlagMetadata())
+                    .flagMetadata(flag.flagMetadata())
                     .build();
         }
         T value;
         Reason reason = Reason.STATIC;
-        if (flag.getContextEvaluator() != null) {
+        if (flag.contextEvaluator() != null) {
             Object raw;
             try {
-                raw = flag.getContextEvaluator().evaluate(flag, evaluationContext);
+                raw = flag.contextEvaluator().evaluate(flag, evaluationContext);
                 reason = Reason.TARGETING_MATCH;
             } catch (Exception e) {
                 raw = null;
             }
             if (raw == null) {
-                raw = flag.getVariants().get(flag.getDefaultVariant());
+                raw = flag.variants().get(flag.defaultVariant());
                 reason = Reason.DEFAULT;
             }
             if (raw != null && !isAssignableTo(raw, expectedType)) {
@@ -173,7 +173,7 @@ public class InMemoryProvider extends EventProvider {
             }
             value = coerceVariant(raw, expectedType);
         } else {
-            Object variant = flag.getVariants().get(flag.getDefaultVariant());
+            Object variant = flag.variants().get(flag.defaultVariant());
             if (!isAssignableTo(variant, expectedType)) {
                 throw new TypeMismatchError("flag " + key + " is not of expected type");
             }
@@ -181,9 +181,9 @@ public class InMemoryProvider extends EventProvider {
         }
         return ProviderEvaluation.<T>builder()
                 .value(value)
-                .variant(flag.getDefaultVariant())
+                .variant(flag.defaultVariant())
                 .reason(reason.toString())
-                .flagMetadata(flag.getFlagMetadata())
+                .flagMetadata(flag.flagMetadata())
                 .build();
     }
 

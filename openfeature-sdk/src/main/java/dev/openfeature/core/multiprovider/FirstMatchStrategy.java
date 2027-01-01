@@ -41,7 +41,7 @@ public class FirstMatchStrategy implements Strategy {
         List<ProviderError> collectedErrors = new ArrayList<>();
 
         for (FeatureProvider provider : providers) {
-            String providerName = provider.getMetadata().getName();
+            String providerName = provider.getMetadata().name();
             try {
                 ProviderEvaluation<T> res = providerFunction.apply(provider);
                 ErrorCode errorCode = res.errorCode();

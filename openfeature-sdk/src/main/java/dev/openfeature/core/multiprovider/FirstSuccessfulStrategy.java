@@ -32,7 +32,7 @@ public class FirstSuccessfulStrategy implements Strategy {
         List<ProviderError> collectedErrors = new ArrayList<>();
 
         for (FeatureProvider provider : providers) {
-            String providerName = provider.getMetadata().getName();
+            String providerName = provider.getMetadata().name();
             try {
                 ProviderEvaluation<T> res = providerFunction.apply(provider);
                 if (res.errorCode() == null) {

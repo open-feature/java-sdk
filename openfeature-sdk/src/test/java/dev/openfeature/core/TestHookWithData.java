@@ -22,26 +22,26 @@ class TestHookWithData implements Hook {
 
     @Override
     public Optional<EvaluationContext> before(HookContext ctx, Map hints) {
-        ctx.getHookData().set("before", value);
-        hookData = ctx.getHookData();
+        ctx.hookData().set("before", value);
+        hookData = ctx.hookData();
         return Optional.empty();
     }
 
     @Override
     public void after(HookContext ctx, FlagEvaluationDetails details, Map hints) {
-        ctx.getHookData().set("after", value);
-        hookData = ctx.getHookData();
+        ctx.hookData().set("after", value);
+        hookData = ctx.hookData();
     }
 
     @Override
     public void error(HookContext ctx, Exception error, Map hints) {
-        ctx.getHookData().set("error", value);
-        hookData = ctx.getHookData();
+        ctx.hookData().set("error", value);
+        hookData = ctx.hookData();
     }
 
     @Override
     public void finallyAfter(HookContext ctx, FlagEvaluationDetails details, Map hints) {
-        ctx.getHookData().set("finallyAfter", value);
-        hookData = ctx.getHookData();
+        ctx.hookData().set("finallyAfter", value);
+        hookData = ctx.hookData();
     }
 }

@@ -4,6 +4,7 @@ import dev.openfeature.api.Metadata;
 import java.util.List;
 import lombok.Builder;
 import lombok.Value;
+import lombok.experimental.Accessors;
 
 /**
  * Metadata for {@link MultiProvider}.
@@ -12,6 +13,7 @@ import lombok.Value;
  * provider.
  */
 @Value
+@Accessors(fluent = true)
 @Builder
 public class MultiProviderMetadata implements Metadata {
 

@@ -17,7 +17,7 @@ public class TelemetryTest {
         String reason = "static";
 
         Metadata providerMetadata = mock(Metadata.class);
-        when(providerMetadata.getName()).thenReturn(providerName);
+        when(providerMetadata.name()).thenReturn(providerName);
 
         HookContext<Boolean> hookContext = HookContext.<Boolean>builder()
                 .flagKey(flagKey)
@@ -34,10 +34,10 @@ public class TelemetryTest {
 
         EvaluationEvent event = Telemetry.createEvaluationEvent(hookContext, evaluation);
 
-        assertEquals(Telemetry.FLAG_EVALUATION_EVENT_NAME, event.getName());
-        assertEquals(flagKey, event.getAttributes().get(Telemetry.TELEMETRY_KEY));
-        assertEquals(providerName, event.getAttributes().get(Telemetry.TELEMETRY_PROVIDER));
-        assertEquals(reason.toLowerCase(), event.getAttributes().get(Telemetry.TELEMETRY_REASON));
+        assertEquals(Telemetry.FLAG_EVALUATION_EVENT_NAME, event.name());
+        assertEquals(flagKey, event.attributes().get(Telemetry.TELEMETRY_KEY));
+        assertEquals(providerName, event.attributes().get(Telemetry.TELEMETRY_PROVIDER));
+        assertEquals(reason.toLowerCase(), event.attributes().get(Telemetry.TELEMETRY_REASON));
     }
 
     @Test
@@ -47,7 +47,7 @@ public class TelemetryTest {
         String providerName = "test-provider";
 
         Metadata providerMetadata = mock(Metadata.class);
-        when(providerMetadata.getName()).thenReturn(providerName);
+        when(providerMetadata.name()).thenReturn(providerName);
 
         HookContext<Boolean> hookContext = HookContext.<Boolean>builder()
                 .flagKey(flagKey)
@@ -64,7 +64,7 @@ public class TelemetryTest {
 
         EvaluationEvent event = Telemetry.createEvaluationEvent(hookContext, evaluation);
 
-        assertEquals(Reason.UNKNOWN.name().toLowerCase(), event.getAttributes().get(Telemetry.TELEMETRY_REASON));
+        assertEquals(Reason.UNKNOWN.name().toLowerCase(), event.attributes().get(Telemetry.TELEMETRY_REASON));
     }
 
     @Test
@@ -85,7 +85,7 @@ public class TelemetryTest {
 
         EvaluationEvent event = Telemetry.createEvaluationEvent(hookContext, providerEvaluation);
 
-        assertEquals("testVariant", event.getAttributes().get(Telemetry.TELEMETRY_VARIANT));
+        assertEquals("testVariant", event.attributes().get(Telemetry.TELEMETRY_VARIANT));
     }
 
     @Test
@@ -106,7 +106,7 @@ public class TelemetryTest {
 
         EvaluationEvent event = Telemetry.createEvaluationEvent(hookContext, providerEvaluation);
 
-        assertEquals("testValue", event.getAttributes().get(Telemetry.TELEMETRY_VALUE));
+        assertEquals("testValue", event.attributes().get(Telemetry.TELEMETRY_VALUE));
     }
 
     @Test
@@ -115,7 +115,7 @@ public class TelemetryTest {
         when(evaluationContext.getTargetingKey()).thenReturn("realTargetingKey");
 
         Metadata providerMetadata = mock(Metadata.class);
-        when(providerMetadata.getName()).thenReturn("realProviderName");
+        when(providerMetadata.name()).thenReturn("realProviderName");
 
         HookContext<String> hookContext = HookContext.<String>builder()
                 .flagKey("realFlag")
@@ -138,14 +138,14 @@ public class TelemetryTest {
 
         EvaluationEvent event = Telemetry.createEvaluationEvent(hookContext, providerEvaluation);
 
-        assertEquals("realFlag", event.getAttributes().get(Telemetry.TELEMETRY_KEY));
-        assertEquals("realProviderName", event.getAttributes().get(Telemetry.TELEMETRY_PROVIDER));
-        assertEquals("default", event.getAttributes().get(Telemetry.TELEMETRY_REASON));
-        assertEquals("realContextId", event.getAttributes().get(Telemetry.TELEMETRY_CONTEXT_ID));
-        assertEquals("realFlagSetId", event.getAttributes().get(Telemetry.TELEMETRY_FLAG_SET_ID));
-        assertEquals("realVersion", event.getAttributes().get(Telemetry.TELEMETRY_VERSION));
-        assertNull(event.getAttributes().get(Telemetry.TELEMETRY_ERROR_CODE));
-        assertEquals("realVariant", event.getAttributes().get(Telemetry.TELEMETRY_VARIANT));
+        assertEquals("realFlag", event.attributes().get(Telemetry.TELEMETRY_KEY));
+        assertEquals("realProviderName", event.attributes().get(Telemetry.TELEMETRY_PROVIDER));
+        assertEquals("default", event.attributes().get(Telemetry.TELEMETRY_REASON));
+        assertEquals("realContextId", event.attributes().get(Telemetry.TELEMETRY_CONTEXT_ID));
+        assertEquals("realFlagSetId", event.attributes().get(Telemetry.TELEMETRY_FLAG_SET_ID));
+        assertEquals("realVersion", event.attributes().get(Telemetry.TELEMETRY_VERSION));
+        assertNull(event.attributes().get(Telemetry.TELEMETRY_ERROR_CODE));
+        assertEquals("realVariant", event.attributes().get(Telemetry.TELEMETRY_VARIANT));
     }
 
     @Test
@@ -154,7 +154,7 @@ public class TelemetryTest {
         when(evaluationContext.getTargetingKey()).thenReturn("realTargetingKey");
 
         Metadata providerMetadata = mock(Metadata.class);
-        when(providerMetadata.getName()).thenReturn("realProviderName");
+        when(providerMetadata.name()).thenReturn("realProviderName");
 
         HookContext<String> hookContext = HookContext.<String>builder()
                 .flagKey("realFlag")
@@ -177,15 +177,15 @@ public class TelemetryTest {
 
         EvaluationEvent event = Telemetry.createEvaluationEvent(hookContext, providerEvaluation);
 
-        assertEquals("realFlag", event.getAttributes().get(Telemetry.TELEMETRY_KEY));
-        assertEquals("realProviderName", event.getAttributes().get(Telemetry.TELEMETRY_PROVIDER));
-        assertEquals("error", event.getAttributes().get(Telemetry.TELEMETRY_REASON));
-        assertEquals("realContextId", event.getAttributes().get(Telemetry.TELEMETRY_CONTEXT_ID));
-        assertEquals("realFlagSetId", event.getAttributes().get(Telemetry.TELEMETRY_FLAG_SET_ID));
-        assertEquals("realVersion", event.getAttributes().get(Telemetry.TELEMETRY_VERSION));
-        assertEquals(ErrorCode.GENERAL, event.getAttributes().get(Telemetry.TELEMETRY_ERROR_CODE));
-        assertEquals("realErrorMessage", event.getAttributes().get(Telemetry.TELEMETRY_ERROR_MSG));
-        assertNull(event.getAttributes().get(Telemetry.TELEMETRY_VARIANT));
+        assertEquals("realFlag", event.attributes().get(Telemetry.TELEMETRY_KEY));
+        assertEquals("realProviderName", event.attributes().get(Telemetry.TELEMETRY_PROVIDER));
+        assertEquals("error", event.attributes().get(Telemetry.TELEMETRY_REASON));
+        assertEquals("realContextId", event.attributes().get(Telemetry.TELEMETRY_CONTEXT_ID));
+        assertEquals("realFlagSetId", event.attributes().get(Telemetry.TELEMETRY_FLAG_SET_ID));
+        assertEquals("realVersion", event.attributes().get(Telemetry.TELEMETRY_VERSION));
+        assertEquals(ErrorCode.GENERAL, event.attributes().get(Telemetry.TELEMETRY_ERROR_CODE));
+        assertEquals("realErrorMessage", event.attributes().get(Telemetry.TELEMETRY_ERROR_MSG));
+        assertNull(event.attributes().get(Telemetry.TELEMETRY_VARIANT));
     }
 
     @Test
@@ -194,7 +194,7 @@ public class TelemetryTest {
         when(evaluationContext.getTargetingKey()).thenReturn("realTargetingKey");
 
         Metadata providerMetadata = mock(Metadata.class);
-        when(providerMetadata.getName()).thenReturn("realProviderName");
+        when(providerMetadata.name()).thenReturn("realProviderName");
 
         HookContext<String> hookContext = HookContext.<String>builder()
                 .flagKey("realFlag")
@@ -218,14 +218,14 @@ public class TelemetryTest {
 
         EvaluationEvent event = Telemetry.createEvaluationEvent(hookContext, providerEvaluation);
 
-        assertEquals("realFlag", event.getAttributes().get(Telemetry.TELEMETRY_KEY));
-        assertEquals("realProviderName", event.getAttributes().get(Telemetry.TELEMETRY_PROVIDER));
-        assertEquals("error", event.getAttributes().get(Telemetry.TELEMETRY_REASON));
-        assertEquals("realContextId", event.getAttributes().get(Telemetry.TELEMETRY_CONTEXT_ID));
-        assertEquals("realFlagSetId", event.getAttributes().get(Telemetry.TELEMETRY_FLAG_SET_ID));
-        assertEquals("realVersion", event.getAttributes().get(Telemetry.TELEMETRY_VERSION));
-        assertEquals(ErrorCode.INVALID_CONTEXT, event.getAttributes().get(Telemetry.TELEMETRY_ERROR_CODE));
-        assertEquals("realErrorMessage", event.getAttributes().get(Telemetry.TELEMETRY_ERROR_MSG));
-        assertNull(event.getAttributes().get(Telemetry.TELEMETRY_VARIANT));
+        assertEquals("realFlag", event.attributes().get(Telemetry.TELEMETRY_KEY));
+        assertEquals("realProviderName", event.attributes().get(Telemetry.TELEMETRY_PROVIDER));
+        assertEquals("error", event.attributes().get(Telemetry.TELEMETRY_REASON));
+        assertEquals("realContextId", event.attributes().get(Telemetry.TELEMETRY_CONTEXT_ID));
+        assertEquals("realFlagSetId", event.attributes().get(Telemetry.TELEMETRY_FLAG_SET_ID));
+        assertEquals("realVersion", event.attributes().get(Telemetry.TELEMETRY_VERSION));
+        assertEquals(ErrorCode.INVALID_CONTEXT, event.attributes().get(Telemetry.TELEMETRY_ERROR_CODE));
+        assertEquals("realErrorMessage", event.attributes().get(Telemetry.TELEMETRY_ERROR_MSG));
+        assertNull(event.attributes().get(Telemetry.TELEMETRY_VARIANT));
     }
 }

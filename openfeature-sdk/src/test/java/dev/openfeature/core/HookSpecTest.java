@@ -19,7 +19,6 @@ import static org.mockito.Mockito.when;
 
 import dev.openfeature.api.BooleanHook;
 import dev.openfeature.api.Client;
-import dev.openfeature.api.DefaultHookData;
 import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FeatureProvider;
@@ -210,7 +209,7 @@ class HookSpecTest implements HookFixtures {
     @Test
     void feo_has_hook_list() {
         FlagEvaluationOptions feo = FlagEvaluationOptions.builder().build();
-        assertNotNull(feo.getHooks());
+        assertNotNull(feo.hooks());
     }
 
     @Test
@@ -524,8 +523,8 @@ class HookSpecTest implements HookFixtures {
     @Test
     void missing_hook_hints() {
         FlagEvaluationOptions feo = FlagEvaluationOptions.builder().build();
-        assertNotNull(feo.getHookHints());
-        assertTrue(feo.getHookHints().isEmpty());
+        assertNotNull(feo.hookHints());
+        assertTrue(feo.hookHints().isEmpty());
     }
 
     @Test
@@ -728,7 +727,7 @@ class HookSpecTest implements HookFixtures {
         order.verify(hook2).before(captor.capture(), any());
 
         HookContext<Boolean> hc = captor.getValue();
-        assertEquals(hc.getCtx().getTargetingKey(), targetingKey);
+        assertEquals(hc.ctx().getTargetingKey(), targetingKey);
     }
 
     @Specification(
@@ -851,7 +850,7 @@ class HookSpecTest implements HookFixtures {
     @Test
     void hook_data_structure() {
         // Arrange
-        HookData hookData = new DefaultHookData();
+        HookData hookData = HookData.create();
 
         // Act - Add arbitrary properties to hook data
         hookData.set("stringKey", "StringValue"); // String value

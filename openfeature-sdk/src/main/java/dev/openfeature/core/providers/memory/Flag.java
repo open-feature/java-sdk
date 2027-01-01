@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.Singular;
 import lombok.ToString;
+import lombok.experimental.Accessors;
 
 /**
  * Flag representation for the in-memory provider.
@@ -13,6 +14,7 @@ import lombok.ToString;
 @ToString
 @Builder
 @Getter
+@Accessors(fluent = true)
 public class Flag<T> {
     @Singular
     private Map<String, Object> variants;

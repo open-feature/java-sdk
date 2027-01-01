@@ -156,7 +156,7 @@ class DomainScopedProviderSpecTest {
         FeatureProvider provider = mock(FeatureProvider.class);
         doReturn(ProviderState.NOT_READY).when(provider).getState();
         Metadata metadata = mock(Metadata.class);
-        doReturn("shared-provider").when(metadata).getName();
+        doReturn("shared-provider").when(metadata).name();
         doReturn(metadata).when(provider).getMetadata();
 
         api.setProviderAndWait(DOMAIN_A, provider);

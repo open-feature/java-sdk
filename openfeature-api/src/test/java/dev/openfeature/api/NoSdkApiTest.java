@@ -94,9 +94,9 @@ class NoSdkApiTest {
         Value object = new Value("default");
 
         assertThat(api.getProvider("domain")).isSameAs(provider);
-        assertThat(api.getProviderMetadata().getName())
+        assertThat(api.getProviderMetadata().name())
                 .isEqualTo("No OpenFeature SDK")
-                .isEqualTo(api.getProviderMetadata("domain").getName());
+                .isEqualTo(api.getProviderMetadata("domain").name());
         assertThat(provider.getBooleanEvaluation("flag", true, ctx).value()).isEqualTo(true);
         assertThat(provider.getStringEvaluation("flag", "default", ctx).value()).isEqualTo("default");
         assertThat(provider.getIntegerEvaluation("flag", 1, ctx).value()).isEqualTo(1);
@@ -142,8 +142,8 @@ class NoSdkApiTest {
         api.shutdown();
 
         verifyNoInteractions(hook, handler);
-        assertThat(client.getMetadata().getDomain()).isEqualTo("domain");
-        assertThat(api.getClient("domain").getMetadata().getDomain()).isEqualTo("domain");
+        assertThat(client.getMetadata().domain()).isEqualTo("domain");
+        assertThat(api.getClient("domain").getMetadata().domain()).isEqualTo("domain");
         assertThat(client.getProviderState()).isEqualTo(ProviderState.NOT_READY);
         assertThat(client.getHooks()).isEmpty();
         assertThat(client.getEvaluationContext()).isNull();

@@ -2,23 +2,65 @@ package dev.openfeature.api;
 
 import java.util.HashMap;
 import java.util.Map;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Singular;
 
 /**
  * Represents an evaluation event.
+ *
+ * <p>Two instances built by {@link #builder()} are equal if all their values are equal, and have the same hash code
+ * then. An instance of another implementation is never equal to them.
  */
-@Builder
-@Getter
-public class EvaluationEvent {
+public interface EvaluationEvent {
 
-    private String name;
+    /**
+     * The name of the event.
+     */
+    String name();
 
-    @Singular("attribute")
-    private Map<String, Object> attributes;
+    /**
+     * The attributes of the event.
+     *
+     * @return an unmodifiable map, values may be {@code null}
+     */
+    Map<String, Object> attributes();
 
-    public Map<String, Object> getAttributes() {
-        return new HashMap<>(attributes);
+    /**
+     * Creates a new builder.
+     */
+    static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Builder for {@link EvaluationEvent}.
+     */
+    final class Builder {
+        String name;
+        final Map<String, Object> attributes = new HashMap<>();
+
+        private Builder() {}
+
+        public Builder name(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder attribute(String key, Object value) {
+            attributes.put(key, value);
+            return this;
+        }
+
+        public Builder attributes(Map<String, Object> attributes) {
+            this.attributes.putAll(attributes);
+            return this;
+        }
+
+        /**
+         * Builds the instance.
+         *
+         * @return a new {@link EvaluationEvent}
+         */
+        public EvaluationEvent build() {
+            return new DefaultEvaluationEvent(this);
+        }
     }
 }

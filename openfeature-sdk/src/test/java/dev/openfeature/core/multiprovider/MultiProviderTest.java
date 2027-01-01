@@ -40,7 +40,7 @@ class MultiProviderTest extends BaseStrategyTest {
         MultiProvider multiProvider = new MultiProvider(new ArrayList<>());
         assertDoesNotThrow(() -> multiProvider.initialize(null));
         assertNotNull(multiProvider.getMetadata());
-        assertEquals(MultiProvider.getNAME(), multiProvider.getMetadata().getName());
+        assertEquals(MultiProvider.getNAME(), multiProvider.getMetadata().name());
     }
 
     @SneakyThrows
@@ -54,10 +54,10 @@ class MultiProviderTest extends BaseStrategyTest {
         multiProvider.initialize(null);
 
         MultiProviderMetadata metadata = (MultiProviderMetadata) multiProvider.getMetadata();
-        List<Metadata> list = metadata.getOriginalMetadata();
+        List<Metadata> list = metadata.originalMetadata();
         assertTrue(list.contains(mockMetaData1));
         assertTrue(list.contains(mockMetaData2));
-        assertEquals("multiprovider", multiProvider.getMetadata().getName());
+        assertEquals("multiprovider", multiProvider.getMetadata().name());
     }
 
     @SneakyThrows
@@ -166,7 +166,7 @@ class MultiProviderTest extends BaseStrategyTest {
         MultiProvider multiProvider = new MultiProvider(providers, mockStrategy);
         multiProvider.initialize(null);
         MultiProviderMetadata metadata = (MultiProviderMetadata) multiProvider.getMetadata();
-        List<Metadata> list = metadata.getOriginalMetadata();
+        List<Metadata> list = metadata.originalMetadata();
         assertTrue(list.contains(mockMetaData1));
     }
 
@@ -216,7 +216,7 @@ class MultiProviderTest extends BaseStrategyTest {
 
                 if (contextProvider != null && "new-provider".equals(contextProvider.asString())) {
                     return providerFunction.apply(providers.stream()
-                            .filter(p -> "new-provider".equals(p.getMetadata().getName()))
+                            .filter(p -> "new-provider".equals(p.getMetadata().name()))
                             .findFirst()
                             .orElseThrow());
                 }

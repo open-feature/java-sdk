@@ -54,17 +54,17 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
         assertNotNull(errors);
         assertEquals(3, errors.size());
 
-        assertEquals("provider1", errors.get(0).getProviderName());
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(0).getErrorCode());
-        assertEquals("flag missing", errors.get(0).getErrorMessage());
+        assertEquals("provider1", errors.get(0).providerName());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(0).errorCode());
+        assertEquals("flag missing", errors.get(0).errorMessage());
 
-        assertEquals("provider2", errors.get(1).getProviderName());
-        assertEquals(ErrorCode.PARSE_ERROR, errors.get(1).getErrorCode());
-        assertEquals("parse failed", errors.get(1).getErrorMessage());
+        assertEquals("provider2", errors.get(1).providerName());
+        assertEquals(ErrorCode.PARSE_ERROR, errors.get(1).errorCode());
+        assertEquals("parse failed", errors.get(1).errorMessage());
 
-        assertEquals("provider3", errors.get(2).getProviderName());
-        assertEquals(ErrorCode.TYPE_MISMATCH, errors.get(2).getErrorCode());
-        assertEquals("type mismatch", errors.get(2).getErrorMessage());
+        assertEquals("provider3", errors.get(2).providerName());
+        assertEquals(ErrorCode.TYPE_MISMATCH, errors.get(2).errorCode());
+        assertEquals("type mismatch", errors.get(2).errorMessage());
     }
 
     @Test
@@ -87,9 +87,9 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
         List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(3, errors.size());
-        assertEquals(ErrorCode.INVALID_CONTEXT, errors.get(0).getErrorCode());
-        assertEquals(ErrorCode.PROVIDER_NOT_READY, errors.get(1).getErrorCode());
-        assertEquals(ErrorCode.GENERAL, errors.get(2).getErrorCode());
+        assertEquals(ErrorCode.INVALID_CONTEXT, errors.get(0).errorCode());
+        assertEquals(ErrorCode.PROVIDER_NOT_READY, errors.get(1).errorCode());
+        assertEquals(ErrorCode.GENERAL, errors.get(2).errorCode());
     }
 
     @Test
@@ -113,22 +113,22 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
         assertEquals(3, errors.size());
 
         // First provider threw GeneralError
-        assertEquals("provider1", errors.get(0).getProviderName());
-        assertEquals(ErrorCode.GENERAL, errors.get(0).getErrorCode());
-        assertEquals("connection timeout", errors.get(0).getErrorMessage());
-        assertNotNull(errors.get(0).getException());
+        assertEquals("provider1", errors.get(0).providerName());
+        assertEquals(ErrorCode.GENERAL, errors.get(0).errorCode());
+        assertEquals("connection timeout", errors.get(0).errorMessage());
+        assertNotNull(errors.get(0).exception());
 
         // Second provider returned error-coded result
-        assertEquals("provider2", errors.get(1).getProviderName());
-        assertEquals(ErrorCode.PARSE_ERROR, errors.get(1).getErrorCode());
-        assertEquals("bad json", errors.get(1).getErrorMessage());
-        assertNull(errors.get(1).getException());
+        assertEquals("provider2", errors.get(1).providerName());
+        assertEquals(ErrorCode.PARSE_ERROR, errors.get(1).errorCode());
+        assertEquals("bad json", errors.get(1).errorMessage());
+        assertNull(errors.get(1).exception());
 
         // Third provider threw RuntimeException (non-OpenFeatureError)
-        assertEquals("provider3", errors.get(2).getProviderName());
-        assertEquals(ErrorCode.GENERAL, errors.get(2).getErrorCode());
-        assertEquals("unexpected failure", errors.get(2).getErrorMessage());
-        assertNotNull(errors.get(2).getException());
+        assertEquals("provider3", errors.get(2).providerName());
+        assertEquals(ErrorCode.GENERAL, errors.get(2).errorCode());
+        assertEquals("unexpected failure", errors.get(2).errorMessage());
+        assertNotNull(errors.get(2).exception());
     }
 
     @Test
@@ -151,8 +151,8 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
         List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(2, errors.size());
-        assertEquals("old-provider", errors.get(0).getProviderName());
-        assertEquals("new-provider", errors.get(1).getProviderName());
+        assertEquals("old-provider", errors.get(0).providerName());
+        assertEquals("new-provider", errors.get(1).providerName());
     }
 
     @Test

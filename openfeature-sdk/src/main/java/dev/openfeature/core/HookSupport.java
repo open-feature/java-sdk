@@ -1,6 +1,5 @@
 package dev.openfeature.core;
 
-import dev.openfeature.api.DefaultHookData;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagValueType;
@@ -75,7 +74,7 @@ class HookSupport {
             LayeredEvaluationContext evaluationContext) {
         for (int i = 0; i < hookSupportData.hooks.size(); i++) {
             Pair<Hook, HookContext> hookContextPair = hookSupportData.hooks.get(i);
-            HookContext curHookContext = sharedContext.hookContextFor(evaluationContext, new DefaultHookData());
+            HookContext curHookContext = sharedContext.hookContextFor(evaluationContext, HookData.create());
             hookContextPair.setValue(curHookContext);
         }
     }
@@ -94,7 +93,7 @@ class HookSupport {
             if (returnedEvalContext != null && returnedEvalContext.isPresent()) {
                 var returnedContext = returnedEvalContext.get();
                 // yes, we want to check for reference equality here, this prevents recursive layered contexts
-                if (returnedContext != hookContext.getCtx() && !returnedContext.isEmpty()) {
+                if (returnedContext != hookContext.ctx() && !returnedContext.isEmpty()) {
                     data.evaluationContext.putHookContext(returnedContext);
                 }
             }

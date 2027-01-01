@@ -32,4 +32,13 @@ public interface HookData {
      * @throws ClassCastException if the value cannot be cast to the specified type
      */
     <T> T get(String key, Class<T> type);
+
+    /**
+     * Creates an empty store. The SDK does this for every hook of an evaluation; tests of hooks can use it too.
+     *
+     * @return a new store, not safe for use by several threads
+     */
+    static HookData create() {
+        return new DefaultHookData();
+    }
 }

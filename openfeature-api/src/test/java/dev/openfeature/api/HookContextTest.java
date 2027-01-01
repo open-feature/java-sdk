@@ -25,8 +25,8 @@ class HookContextTest {
                 .defaultValue(false)
                 .build();
 
-        assertTrue(ClientMetadata.class.isAssignableFrom(hc.getClientMetadata().getClass()));
-        assertTrue(Metadata.class.isAssignableFrom(hc.getProviderMetadata().getClass()));
+        assertTrue(ClientMetadata.class.isAssignableFrom(hc.clientMetadata().getClass()));
+        assertTrue(Metadata.class.isAssignableFrom(hc.providerMetadata().getClass()));
     }
 
     @Specification(
@@ -35,4 +35,22 @@ class HookContextTest {
                     "The before stage MUST run before flag resolution occurs. It accepts a hook context (required) and hook hints (optional) as parameters. It has no return value.")
     @Test
     void not_applicable_for_dynamic_context() {}
+
+    @Test
+    void equalsContextWithSameValuesOnly() {
+        HookContext.Builder<String> builder = HookContext.<String>builder()
+                .flagKey("key")
+                .type(FlagValueType.STRING)
+                .ctx(new ImmutableContext("user"))
+                .defaultValue("default")
+                .hookData(HookData.create());
+        HookContext<String> context = builder.build();
+
+        assertEquals(context, context);
+        assertEquals(context, builder.build());
+        assertEquals(context.hashCode(), builder.build().hashCode());
+        assertEquals(context.toString(), builder.build().toString());
+        assertNotEquals(context, builder.flagKey("other").build());
+        assertNotEquals(context, mock(HookContext.class));
+    }
 }

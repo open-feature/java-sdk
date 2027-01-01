@@ -53,7 +53,7 @@ public class CelContextEvaluator<T> implements ContextEvaluator<T> {
             Object result = program.eval(objectMap);
 
             String stringResult = (String) result;
-            return (T) flag.getVariants().get(stringResult);
+            return (T) flag.variants().get(stringResult);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

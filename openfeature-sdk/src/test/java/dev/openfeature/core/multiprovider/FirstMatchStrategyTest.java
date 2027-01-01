@@ -81,12 +81,12 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
         List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(3, errors.size());
-        assertEquals("provider1", errors.get(0).getProviderName());
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(0).getErrorCode());
-        assertEquals("provider2", errors.get(1).getProviderName());
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(1).getErrorCode());
-        assertEquals("provider3", errors.get(2).getProviderName());
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(2).getErrorCode());
+        assertEquals("provider1", errors.get(0).providerName());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(0).errorCode());
+        assertEquals("provider2", errors.get(1).providerName());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(1).errorCode());
+        assertEquals("provider3", errors.get(2).providerName());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(2).errorCode());
     }
 
     @Test
@@ -124,13 +124,13 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
         assertNotNull(errors);
         assertEquals(3, errors.size());
 
-        assertEquals("provider1", errors.get(0).getProviderName());
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(0).getErrorCode());
-        assertEquals("not in provider1", errors.get(0).getErrorMessage());
-        assertNotNull(errors.get(0).getException());
+        assertEquals("provider1", errors.get(0).providerName());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, errors.get(0).errorCode());
+        assertEquals("not in provider1", errors.get(0).errorMessage());
+        assertNotNull(errors.get(0).exception());
 
-        assertEquals("provider2", errors.get(1).getProviderName());
-        assertEquals("provider3", errors.get(2).getProviderName());
+        assertEquals("provider2", errors.get(1).providerName());
+        assertEquals("provider3", errors.get(2).providerName());
     }
 
     @Test

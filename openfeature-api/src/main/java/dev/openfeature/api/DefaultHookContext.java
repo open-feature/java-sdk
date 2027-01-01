@@ -29,37 +29,37 @@ final class DefaultHookContext<T> implements HookContext<T> {
     }
 
     @Override
-    public String getFlagKey() {
+    public String flagKey() {
         return flagKey;
     }
 
     @Override
-    public FlagValueType getType() {
+    public FlagValueType type() {
         return type;
     }
 
     @Override
-    public T getDefaultValue() {
+    public T defaultValue() {
         return defaultValue;
     }
 
     @Override
-    public EvaluationContext getCtx() {
+    public EvaluationContext ctx() {
         return ctx;
     }
 
     @Override
-    public ClientMetadata getClientMetadata() {
+    public ClientMetadata clientMetadata() {
         return clientMetadata;
     }
 
     @Override
-    public Metadata getProviderMetadata() {
+    public Metadata providerMetadata() {
         return providerMetadata;
     }
 
     @Override
-    public HookData getHookData() {
+    public HookData hookData() {
         return hookData;
     }
 

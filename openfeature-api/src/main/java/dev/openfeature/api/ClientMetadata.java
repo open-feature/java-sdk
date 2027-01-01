@@ -4,11 +4,9 @@ package dev.openfeature.api;
  * Metadata specific to an OpenFeature {@code Client}.
  */
 public interface ClientMetadata {
-    String getDomain();
 
-    @Deprecated
-    // this is here for compatibility with getName() exposed from {@link Metadata}
-    default String getName() {
-        return getDomain();
-    }
+    /**
+     * The domain the client is bound to, or {@code null}.
+     */
+    String domain();
 }

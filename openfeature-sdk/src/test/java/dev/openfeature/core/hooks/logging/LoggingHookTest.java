@@ -50,13 +50,13 @@ class LoggingHookTest {
                 .defaultValue(DEFAULT_VALUE)
                 .clientMetadata(new ClientMetadata() {
                     @Override
-                    public String getDomain() {
+                    public String domain() {
                         return DOMAIN;
                     }
                 })
                 .providerMetadata(new Metadata() {
                     @Override
-                    public String getName() {
+                    public String name() {
                         return PROVIDER_NAME;
                     }
                 })

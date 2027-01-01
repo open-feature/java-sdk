@@ -164,9 +164,9 @@ class MultiProviderHooksTest {
         public Optional<EvaluationContext> before(HookContext<String> ctx, Map<String, Object> hints) {
             beforeCount.incrementAndGet();
             beforeThread = Thread.currentThread();
-            ctx.getHookData().set("provider", providerName);
+            ctx.hookData().set("provider", providerName);
             lastHints = hints;
-            lastClientDomain = ctx.getClientMetadata().getDomain();
+            lastClientDomain = ctx.clientMetadata().domain();
             return Optional.of(
                     new MutableContext().add("hookOwner", providerName).add(providerName + "Marker", providerName));
         }
@@ -177,17 +177,17 @@ class MultiProviderHooksTest {
                 dev.openfeature.api.FlagEvaluationDetails<String> details,
                 Map<String, Object> hints) {
             afterCount.incrementAndGet();
-            assertEquals(providerName, ctx.getHookData().get("provider"));
+            assertEquals(providerName, ctx.hookData().get("provider"));
             lastHints = hints;
-            lastClientDomain = ctx.getClientMetadata().getDomain();
+            lastClientDomain = ctx.clientMetadata().domain();
         }
 
         @Override
         public void error(HookContext<String> ctx, Exception error, Map<String, Object> hints) {
             errorCount.incrementAndGet();
-            assertEquals(providerName, ctx.getHookData().get("provider"));
+            assertEquals(providerName, ctx.hookData().get("provider"));
             lastHints = hints;
-            lastClientDomain = ctx.getClientMetadata().getDomain();
+            lastClientDomain = ctx.clientMetadata().domain();
         }
 
         @Override
@@ -196,9 +196,9 @@ class MultiProviderHooksTest {
                 dev.openfeature.api.FlagEvaluationDetails<String> details,
                 Map<String, Object> hints) {
             finallyCount.incrementAndGet();
-            assertEquals(providerName, ctx.getHookData().get("provider"));
+            assertEquals(providerName, ctx.hookData().get("provider"));
             lastHints = hints;
-            lastClientDomain = ctx.getClientMetadata().getDomain();
+            lastClientDomain = ctx.clientMetadata().domain();
             lastFinallyDetails = details;
         }
     }

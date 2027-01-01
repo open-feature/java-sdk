@@ -41,10 +41,10 @@ public class Telemetry {
      */
     public static EvaluationEvent createEvaluationEvent(
             HookContext<?> hookContext, FlagEvaluationDetails<?> evaluationDetails) {
-        EvaluationEvent.EvaluationEventBuilder evaluationEventBuilder = EvaluationEvent.builder()
+        EvaluationEvent.Builder evaluationEventBuilder = EvaluationEvent.builder()
                 .name(FLAG_EVALUATION_EVENT_NAME)
-                .attribute(TELEMETRY_KEY, hookContext.getFlagKey())
-                .attribute(TELEMETRY_PROVIDER, hookContext.getProviderMetadata().getName());
+                .attribute(TELEMETRY_KEY, hookContext.flagKey())
+                .attribute(TELEMETRY_PROVIDER, hookContext.providerMetadata().name());
 
         if (evaluationDetails.reason() != null) {
             evaluationEventBuilder.attribute(
@@ -65,7 +65,7 @@ public class Telemetry {
             evaluationEventBuilder.attribute(TELEMETRY_CONTEXT_ID, contextId);
         } else {
             evaluationEventBuilder.attribute(
-                    TELEMETRY_CONTEXT_ID, hookContext.getCtx().getTargetingKey());
+                    TELEMETRY_CONTEXT_ID, hookContext.ctx().getTargetingKey());
         }
 
         String setID = evaluationDetails.flagMetadata().getString(TELEMETRY_FLAG_META_FLAG_SET_ID);

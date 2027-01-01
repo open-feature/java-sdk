@@ -401,7 +401,7 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
             List<String> domainsForProvider = providerRepository.getDomainsForProvider(provider);
 
             final String providerName = Optional.ofNullable(provider.getMetadata())
-                    .map(Metadata::getName)
+                    .map(Metadata::name)
                     .orElse(null);
 
             // run the global handlers

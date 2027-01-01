@@ -29,7 +29,7 @@ public abstract class EventProvider implements FeatureProvider {
     public final void attach(ProviderEventListener listener) {
         Objects.requireNonNull(listener, "listener");
         if (!this.listener.compareAndSet(null, listener)) {
-            throw new IllegalStateException("Provider " + getMetadata().getName() + " is already attached.");
+            throw new IllegalStateException("Provider " + getMetadata().name() + " is already attached.");
         }
     }
 

@@ -206,7 +206,7 @@ class HookSupportTest implements HookFixtures {
         var recursiveHook = new Hook() {
             @Override
             public Optional<EvaluationContext> before(HookContext ctx, Map hints) {
-                return Optional.of(ctx.getCtx());
+                return Optional.of(ctx.ctx());
             }
         };
         var emptyHook = new Hook() {

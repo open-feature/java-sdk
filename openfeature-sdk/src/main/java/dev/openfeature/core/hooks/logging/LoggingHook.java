@@ -81,14 +81,13 @@ public class LoggingHook implements Hook<Object> {
     }
 
     private void addCommonProps(LoggingEventBuilder builder, HookContext<Object> hookContext) {
-        builder.addKeyValue(DOMAIN_KEY, hookContext.getClientMetadata().getDomain())
-                .addKeyValue(
-                        PROVIDER_NAME_KEY, hookContext.getProviderMetadata().getName())
-                .addKeyValue(FLAG_KEY_KEY, hookContext.getFlagKey())
-                .addKeyValue(DEFAULT_VALUE_KEY, hookContext.getDefaultValue());
+        builder.addKeyValue(DOMAIN_KEY, hookContext.clientMetadata().domain())
+                .addKeyValue(PROVIDER_NAME_KEY, hookContext.providerMetadata().name())
+                .addKeyValue(FLAG_KEY_KEY, hookContext.flagKey())
+                .addKeyValue(DEFAULT_VALUE_KEY, hookContext.defaultValue());
 
         if (includeEvaluationContext) {
-            builder.addKeyValue(EVALUATION_CONTEXT_KEY, hookContext.getCtx());
+            builder.addKeyValue(EVALUATION_CONTEXT_KEY, hookContext.ctx());
         }
     }
 }

@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Value;
+import lombok.experimental.Accessors;
 
 /**
  * Represents an error from a single provider during multi-provider evaluation.
@@ -15,14 +16,15 @@ import lombok.Data;
  * that occurred during flag evaluation. This allows callers to inspect per-provider error details
  * when a multi-provider strategy exhausts all providers without a successful result.
  */
-@Data
+@Value
+@Accessors(fluent = true)
 @Builder
 @AllArgsConstructor
 public class ProviderError {
-    private String providerName;
-    private ErrorCode errorCode;
-    private String errorMessage;
-    private Exception exception;
+    String providerName;
+    ErrorCode errorCode;
+    String errorMessage;
+    Exception exception;
 
     /**
      * Create a ProviderError from an error-coded {@code ProviderEvaluation} result.

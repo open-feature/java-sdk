@@ -15,37 +15,37 @@ public interface HookContext<T> {
     /**
      * The key of the flag.
      */
-    String getFlagKey();
+    String flagKey();
 
     /**
      * The type of the flag.
      */
-    FlagValueType getType();
+    FlagValueType type();
 
     /**
      * The value the caller falls back to, {@code null} if the caller passed {@code null}.
      */
-    T getDefaultValue();
+    T defaultValue();
 
     /**
      * The evaluation context, including what the {@code before} hooks that already ran added to it.
      */
-    EvaluationContext getCtx();
+    EvaluationContext ctx();
 
     /**
      * Information on the client that evaluates, or {@code null}.
      */
-    ClientMetadata getClientMetadata();
+    ClientMetadata clientMetadata();
 
     /**
      * Information on the provider, or {@code null}.
      */
-    Metadata getProviderMetadata();
+    Metadata providerMetadata();
 
     /**
      * The data this hook keeps between the stages of one evaluation.
      */
-    HookData getHookData();
+    HookData hookData();
 
     /**
      * Creates a new builder.

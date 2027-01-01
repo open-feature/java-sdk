@@ -25,37 +25,37 @@ final class EvaluationHookContext<T> implements HookContext<T> {
     }
 
     @Override
-    public String getFlagKey() {
+    public String flagKey() {
         return sharedContext.getFlagKey();
     }
 
     @Override
-    public FlagValueType getType() {
+    public FlagValueType type() {
         return sharedContext.getType();
     }
 
     @Override
-    public T getDefaultValue() {
+    public T defaultValue() {
         return sharedContext.getDefaultValue();
     }
 
     @Override
-    public EvaluationContext getCtx() {
+    public EvaluationContext ctx() {
         return ctx;
     }
 
     @Override
-    public ClientMetadata getClientMetadata() {
+    public ClientMetadata clientMetadata() {
         return sharedContext.getClientMetadata();
     }
 
     @Override
-    public Metadata getProviderMetadata() {
+    public Metadata providerMetadata() {
         return sharedContext.getProviderMetadata();
     }
 
     @Override
-    public HookData getHookData() {
+    public HookData hookData() {
         return hookData;
     }
 }

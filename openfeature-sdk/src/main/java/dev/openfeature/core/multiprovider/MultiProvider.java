@@ -82,7 +82,7 @@ public class MultiProvider extends EventProvider {
     private final List<Hook> providerHooks = List.of(new Hook() {
         @Override
         public Optional before(HookContext ctx, Map hints) {
-            localHookExecutionContext.set(new HookExecutionContext(ctx.getClientMetadata(), snapshotHints(hints)));
+            localHookExecutionContext.set(new HookExecutionContext(ctx.clientMetadata(), snapshotHints(hints)));
             return Optional.empty();
         }
 
@@ -293,7 +293,7 @@ public class MultiProvider extends EventProvider {
             try {
                 provider.shutdown();
             } catch (Exception e) {
-                log.error("error shutdown provider {}", provider.getMetadata().getName(), e);
+                log.error("error shutdown provider {}", provider.getMetadata().name(), e);
             }
         }
         log.debug("shutdown end");

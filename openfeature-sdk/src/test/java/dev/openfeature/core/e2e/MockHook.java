@@ -28,7 +28,7 @@ public class MockHook implements Hook {
     @Override
     public Optional<EvaluationContext> before(HookContext ctx, Map hints) {
         beforeCalled = true;
-        return Optional.of(ctx.getCtx());
+        return Optional.of(ctx.ctx());
     }
 
     @Override

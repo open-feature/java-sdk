@@ -71,10 +71,10 @@ class FeatureProviderStateManager {
         ProviderState oldState = this.state.getAndSet(state);
         if (oldState != state) {
             String providerName;
-            if (delegate.getMetadata() == null || delegate.getMetadata().getName() == null) {
+            if (delegate.getMetadata() == null || delegate.getMetadata().name() == null) {
                 providerName = "unknown";
             } else {
-                providerName = delegate.getMetadata().getName();
+                providerName = delegate.getMetadata().name();
             }
             logProviderStateTransition(providerName, oldState, state);
         }

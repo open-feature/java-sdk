@@ -57,9 +57,9 @@ public abstract class BaseStrategyTest {
         mockMetaData1 = mock(Metadata.class);
         mockMetaData2 = mock(Metadata.class);
         mockMetaData3 = mock(Metadata.class);
-        when(mockMetaData1.getName()).thenReturn("provider1");
-        when(mockMetaData2.getName()).thenReturn("provider2");
-        when(mockMetaData3.getName()).thenReturn("provider3");
+        when(mockMetaData1.name()).thenReturn("provider1");
+        when(mockMetaData2.name()).thenReturn("provider2");
+        when(mockMetaData3.name()).thenReturn("provider3");
         when(mockProvider1.getMetadata()).thenReturn(mockMetaData1);
         when(mockProvider2.getMetadata()).thenReturn(mockMetaData2);
         when(mockProvider3.getMetadata()).thenReturn(mockMetaData3);

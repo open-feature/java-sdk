@@ -45,8 +45,8 @@ class OpenFeatureAPITest {
         var provider = TestProvider.builder().initsToReady();
         api.setProviderAndWait("namedProviderTest", provider);
 
-        assertThat(provider.getMetadata().getName())
-                .isEqualTo(api.getProviderMetadata("namedProviderTest").getName());
+        assertThat(provider.getMetadata().name())
+                .isEqualTo(api.getProviderMetadata("namedProviderTest").name());
     }
 
     @Specification(
@@ -61,8 +61,8 @@ class OpenFeatureAPITest {
         api.setProviderAndWait(domain, provider1);
         api.setProviderAndWait(domain, provider2);
 
-        assertThat(api.getProvider(domain).getMetadata().getName())
-                .isEqualTo(provider2.getMetadata().getName());
+        assertThat(api.getProvider(domain).getMetadata().name())
+                .isEqualTo(provider2.getMetadata().name());
     }
 
     @Test

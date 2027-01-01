@@ -20,7 +20,7 @@ import java.util.List;
  * if (result instanceof MultiProviderEvaluation<String> multiResult) {
  *     for (ProviderError error : multiResult.providerErrors()) {
  *         log.warn("Provider {} failed: {} - {}",
- *             error.getProviderName(), error.getErrorCode(), error.getErrorMessage());
+ *             error.providerName(), error.errorCode(), error.errorMessage());
  *     }
  * }
  * }</pre>

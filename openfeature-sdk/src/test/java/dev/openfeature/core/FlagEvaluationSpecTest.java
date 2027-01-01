@@ -148,7 +148,7 @@ class FlagEvaluationSpecTest implements HookFixtures {
     void provider_metadata() {
         var name = "name";
         api.setProviderAndWait(TestProvider.builder().withName(name).initsToReady());
-        assertThat(api.getProviderMetadata().getName()).isEqualTo(name);
+        assertThat(api.getProviderMetadata().name()).isEqualTo(name);
     }
 
     @Specification(
@@ -175,11 +175,11 @@ class FlagEvaluationSpecTest implements HookFixtures {
                     "The API MUST provide a function for creating a client which accepts the following options:  - domain (optional): A logical string identifier for binding clients to provider.")
     @Test
     void domainName() {
-        assertNull(api.getClient().getMetadata().getDomain());
+        assertNull(api.getClient().getMetadata().domain());
 
         String domain = "Sir Calls-a-lot";
         Client clientForDomain = api.getClient(domain);
-        assertEquals(domain, clientForDomain.getMetadata().getDomain());
+        assertEquals(domain, clientForDomain.getMetadata().domain());
     }
 
     @Specification(
@@ -504,15 +504,13 @@ class FlagEvaluationSpecTest implements HookFixtures {
     @Test
     void clientMetadata() {
         Client c = _client();
-        assertNull(c.getMetadata().getName());
-        assertNull(c.getMetadata().getDomain());
+        assertNull(c.getMetadata().domain());
 
         String domainName = "test domain";
         api.setProviderAndWait(TestProvider.builder().withExceptionOnFlagEvaluation());
         Client c2 = api.getClient(domainName);
 
-        assertEquals(domainName, c2.getMetadata().getName());
-        assertEquals(domainName, c2.getMetadata().getDomain());
+        assertEquals(domainName, c2.getMetadata().domain());
     }
 
     @Specification(
@@ -580,7 +578,7 @@ class FlagEvaluationSpecTest implements HookFixtures {
         Hook<Boolean> hook = spy(new Hook<Boolean>() {
             @Override
             public Optional<EvaluationContext> before(HookContext<Boolean> ctx, Map<String, Object> hints) {
-                Map<String, Value> attrs = ctx.getCtx().asMap();
+                Map<String, Value> attrs = ctx.ctx().asMap();
                 attrs.put("before", new Value("5"));
                 attrs.put("common7", new Value("5"));
                 return Optional.ofNullable(new ImmutableContext(attrs));
@@ -644,7 +642,7 @@ class FlagEvaluationSpecTest implements HookFixtures {
         verify(hook)
                 .before(
                         argThat((arg) -> {
-                            EvaluationContext evaluationContext = arg.getCtx();
+                            EvaluationContext evaluationContext = arg.ctx();
                             return evaluationContext.getValue("api").asString().equals("1")
                                     && evaluationContext
                                             .getValue("transaction")
@@ -705,7 +703,7 @@ class FlagEvaluationSpecTest implements HookFixtures {
         verify(hook)
                 .after(
                         argThat((arg) -> {
-                            EvaluationContext evaluationContext = arg.getCtx();
+                            EvaluationContext evaluationContext = arg.ctx();
                             return evaluationContext.getValue("api").asString().equals("1")
                                     && evaluationContext
                                             .getValue("transaction")

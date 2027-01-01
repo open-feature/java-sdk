@@ -246,7 +246,7 @@ class MultiProviderHookExecutorTest {
         Hook<String> hook = new Hook<String>() {
             @Override
             public Optional<EvaluationContext> before(HookContext<String> ctx, Map<String, Object> hints) {
-                capturedDefault.set(ctx.getDefaultValue());
+                capturedDefault.set(ctx.defaultValue());
                 return Optional.empty();
             }
         };
@@ -345,7 +345,7 @@ class MultiProviderHookExecutorTest {
         Hook<String> hook = new Hook<String>() {
             @Override
             public Optional<EvaluationContext> before(HookContext<String> ctx, Map<String, Object> hints) {
-                capturedClientName.set(ctx.getClientMetadata().getName());
+                capturedClientName.set(ctx.clientMetadata().domain());
                 capturedHints.set(hints);
                 return Optional.empty();
             }

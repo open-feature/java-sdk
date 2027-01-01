@@ -158,7 +158,7 @@ class IsolatedAPITest {
 
         // client creation and flag evaluation
         var client = api.getClient("test-domain", "1.0");
-        assertThat(client.getMetadata().getDomain()).isEqualTo("test-domain");
+        assertThat(client.getMetadata().domain()).isEqualTo("test-domain");
         assertThat(client.getBooleanValue("flag1", false)).isTrue();
     }
 

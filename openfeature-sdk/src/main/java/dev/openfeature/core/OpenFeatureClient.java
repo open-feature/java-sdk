@@ -149,7 +149,7 @@ class OpenFeatureClient implements Client {
             flagOptions = options;
         }
 
-        var hookHints = flagOptions.getHookHints();
+        var hookHints = flagOptions.hookHints();
         hookSupportData.hints = hookHints.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(hookHints);
         var context = new LayeredEvaluationContext(
                 openfeatureApi.getEvaluationContext(),
@@ -168,7 +168,7 @@ class OpenFeatureClient implements Client {
             hookSupport.setHooks(
                     hookSupportData,
                     provider.getProviderHooks(),
-                    flagOptions.getHooks(),
+                    flagOptions.hooks(),
                     clientHooks,
                     openfeatureApi.getMutableHooks(),
                     type);
