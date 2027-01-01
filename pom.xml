@@ -11,6 +11,7 @@
     <modules>
         <module>openfeature-api</module>
         <module>openfeature-sdk</module>
+        <module>openfeature-sdk-compat</module>
     </modules>
 
     <properties>
