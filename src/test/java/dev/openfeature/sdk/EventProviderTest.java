@@ -11,6 +11,8 @@ import dev.openfeature.sdk.testutils.TestStackedEmitCallsProvider;
 import io.cucumber.java.AfterAll;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import lombok.SneakyThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +35,30 @@ class EventProviderTest {
     @AfterAll
     public static void resetDefaultProvider() {
         new OpenFeatureAPI().setProviderAndWait(new NoOpProvider());
+    }
+
+    @Test
+    void observersWorkWithoutSdkAttachmentAndAreIsolatedFromFailures() {
+        AtomicInteger calls = new AtomicInteger();
+        BiConsumer<ProviderEvent, ProviderEventDetails> failing = (event, details) -> {
+            throw new IllegalStateException("observer failed");
+        };
+        BiConsumer<ProviderEvent, ProviderEventDetails> succeeding = (event, details) -> calls.incrementAndGet();
+        eventProvider.addEventObserver(failing);
+        eventProvider.addEventObserver(succeeding);
+        try {
+            eventProvider
+                    .emitProviderReady(ProviderEventDetails.builder().build())
+                    .await();
+            assertThat(calls.get()).isEqualTo(1);
+            eventProvider.removeEventObserver(failing);
+            eventProvider.removeEventObserver(succeeding);
+            assertThat(eventProvider.emitProviderReady(
+                            ProviderEventDetails.builder().build()))
+                    .isSameAs(Awaitable.FINISHED);
+        } finally {
+            eventProvider.shutdown();
+        }
     }
 
     @Test
