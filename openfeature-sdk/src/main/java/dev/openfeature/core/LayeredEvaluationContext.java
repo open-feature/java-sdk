@@ -14,7 +14,7 @@ import java.util.Set;
  * API-level, Transaction-level, Client-level, Invocation-level, and Hook-level.
  * The contexts are checked in that order for values, with Hook-level having the highest precedence.
  */
-public class LayeredEvaluationContext implements EvaluationContext {
+class LayeredEvaluationContext implements EvaluationContext {
     private final EvaluationContext apiContext;
     private final EvaluationContext transactionContext;
     private final EvaluationContext clientContext;

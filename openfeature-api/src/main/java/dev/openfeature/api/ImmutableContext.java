@@ -120,13 +120,8 @@ public final class ImmutableContext implements EvaluationContext {
     public int hashCode() {
         Integer result = cachedHashCode;
         if (result == null) {
-            synchronized (this) {
-                result = cachedHashCode;
-                if (result == null) {
-                    result = structure.hashCode();
-                    cachedHashCode = result;
-                }
-            }
+            result = structure.hashCode();
+            cachedHashCode = result;
         }
         return result;
     }

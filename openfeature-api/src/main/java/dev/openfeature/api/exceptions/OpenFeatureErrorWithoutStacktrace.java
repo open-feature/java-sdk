@@ -21,7 +21,7 @@ public abstract class OpenFeatureErrorWithoutStacktrace extends OpenFeatureError
     }
 
     @Override
-    public synchronized Throwable fillInStackTrace() {
+    public Throwable fillInStackTrace() {
         return this;
     }
 }
