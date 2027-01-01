@@ -26,6 +26,7 @@ import dev.openfeature.api.Hook;
 import dev.openfeature.api.HookContext;
 import dev.openfeature.api.ImmutableContext;
 import dev.openfeature.api.ImmutableMetadata;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Reason;
 import dev.openfeature.api.TransactionContextPropagator;
@@ -66,7 +67,7 @@ class FlagEvaluationSpecTest implements HookFixtures {
 
     @BeforeEach
     void getApiInstance() {
-        api = new OpenFeatureAPI();
+        api = new DefaultOpenFeatureAPI();
     }
 
     @BeforeEach

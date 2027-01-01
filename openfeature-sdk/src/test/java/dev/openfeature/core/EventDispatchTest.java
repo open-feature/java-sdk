@@ -22,14 +22,14 @@ class EventDispatchTest {
     @Test
     @DisplayName("should not deadlock on emit called during emit")
     void doesNotDeadlockOnEmitStackedCalls() {
-        new OpenFeatureAPI().setProviderAndWait(new TestStackedEmitCallsProvider());
+        new DefaultOpenFeatureAPI().setProviderAndWait(new TestStackedEmitCallsProvider());
     }
 
     @Test
     @DisplayName("should process events under the read lock, without blocking the provider that emits")
     void processesEventsUnderReadLock() throws Exception {
         var lock = new AutoCloseableReentrantReadWriteLock();
-        var api = new OpenFeatureAPI(lock);
+        var api = new DefaultOpenFeatureAPI(lock);
         var provider = TestProvider.builder().initsToReady();
         api.setProviderAndWait(provider);
         var handled = new CountDownLatch(1);
@@ -51,7 +51,7 @@ class EventDispatchTest {
     @DisplayName("should let a provider emit after the API was shut down, and use it again")
     void providerSurvivesShutdown() {
         var provider = TestProvider.builder().initsToReady();
-        var api = new OpenFeatureAPI();
+        var api = new DefaultOpenFeatureAPI();
         api.setProviderAndWait(provider);
         api.shutdown();
 

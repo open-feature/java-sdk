@@ -22,6 +22,7 @@ import dev.openfeature.api.ImmutableStructure;
 import dev.openfeature.api.ImmutableTrackingEventDetails;
 import dev.openfeature.api.MutableContext;
 import dev.openfeature.api.MutableTrackingEventDetails;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.TrackingEventDetails;
 import dev.openfeature.api.Value;
 import dev.openfeature.core.fixtures.ProviderFixture;
@@ -38,7 +39,7 @@ class TrackingSpecTest {
 
     @BeforeEach
     void getApiInstance() {
-        api = new OpenFeatureAPI();
+        api = new DefaultOpenFeatureAPI();
         client = api.getClient();
     }
 

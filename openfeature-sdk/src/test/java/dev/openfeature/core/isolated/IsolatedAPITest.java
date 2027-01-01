@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.openfeature.api.ImmutableContext;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.core.NoOpProvider;
 import dev.openfeature.core.NoOpTransactionContextPropagator;
-import dev.openfeature.core.OpenFeatureAPI;
 import dev.openfeature.core.ThreadLocalTransactionContextPropagator;
 import dev.openfeature.core.providers.memory.Flag;
 import dev.openfeature.core.providers.memory.InMemoryProvider;

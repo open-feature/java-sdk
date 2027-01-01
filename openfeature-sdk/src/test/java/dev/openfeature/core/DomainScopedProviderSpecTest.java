@@ -16,6 +16,7 @@ import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Metadata;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Value;
@@ -35,7 +36,7 @@ class DomainScopedProviderSpecTest {
 
     @BeforeEach
     void setupTest() {
-        api = new OpenFeatureAPI();
+        api = new DefaultOpenFeatureAPI();
         api.setProvider(new NoOpProvider());
     }
 

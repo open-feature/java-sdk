@@ -39,7 +39,7 @@ class ProviderRepositoryTest {
 
     @BeforeEach
     void setupTest() {
-        providerRepository = new ProviderRepository(new OpenFeatureAPI());
+        providerRepository = new ProviderRepository(new DefaultOpenFeatureAPI());
     }
 
     @Nested

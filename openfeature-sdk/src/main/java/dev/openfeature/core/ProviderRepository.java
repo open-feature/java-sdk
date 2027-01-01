@@ -33,9 +33,9 @@ class ProviderRepository {
     private final ExecutorService taskExecutor =
             Executors.newCachedThreadPool(new ConfigurableThreadFactory("openfeature-provider-thread", true));
     private final Object registerStateManagerLock = new Object();
-    private final OpenFeatureAPI openFeatureAPI;
+    private final DefaultOpenFeatureAPI openFeatureAPI;
 
-    public ProviderRepository(OpenFeatureAPI openFeatureAPI) {
+    public ProviderRepository(DefaultOpenFeatureAPI openFeatureAPI) {
         this.openFeatureAPI = openFeatureAPI;
     }
 

@@ -6,7 +6,7 @@
 
     <!-- I'm reasonably confident that the singleton pattern isn't exposing internal representation -->
     <And>
-        <Class name="dev.openfeature.core.OpenFeatureAPI"/>
+        <Class name="dev.openfeature.core.DefaultOpenFeatureAPI"/>
         <Bug pattern="MS_EXPOSE_REP"/>
     </And>
     <!-- evaluation context and hooks are mutable if mutable impl is used -->
@@ -19,11 +19,11 @@
         <Bug pattern="EI_EXPOSE_REP2"/>
     </And>
     <And>
-        <Class name="dev.openfeature.core.OpenFeatureAPI"/>
+        <Class name="dev.openfeature.core.DefaultOpenFeatureAPI"/>
         <Bug pattern="EI_EXPOSE_REP"/>
     </And>
     <And>
-        <Class name="dev.openfeature.core.OpenFeatureAPI"/>
+        <Class name="dev.openfeature.core.DefaultOpenFeatureAPI"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </And>
     <And>

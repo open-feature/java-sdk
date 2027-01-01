@@ -11,6 +11,7 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
 import dev.openfeature.api.FeatureProvider;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.core.testutils.exception.TestException;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +26,7 @@ class InitializeBehaviorSpecTest {
 
     @BeforeEach
     void setupTest() {
-        this.api = new OpenFeatureAPI();
+        this.api = new DefaultOpenFeatureAPI();
         api.setProvider(new NoOpProvider());
     }
 

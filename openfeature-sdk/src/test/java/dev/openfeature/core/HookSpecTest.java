@@ -31,6 +31,7 @@ import dev.openfeature.api.HookContext;
 import dev.openfeature.api.HookData;
 import dev.openfeature.api.ImmutableContext;
 import dev.openfeature.api.ImmutableMetadata;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.Reason;
 import dev.openfeature.api.Value;
@@ -56,7 +57,7 @@ class HookSpecTest implements HookFixtures {
 
     @BeforeEach
     void setUp() {
-        this.api = new OpenFeatureAPI();
+        this.api = new DefaultOpenFeatureAPI();
     }
 
     @Specification(

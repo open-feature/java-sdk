@@ -2,13 +2,13 @@ package dev.openfeature.core;
 
 import dev.openfeature.api.Client;
 import dev.openfeature.api.EvaluationContext;
-import dev.openfeature.api.EventBus;
 import dev.openfeature.api.EventDetails;
 import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.ImmutableContext;
 import dev.openfeature.api.Metadata;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
@@ -31,23 +31,11 @@ import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Holds base configuration for the OpenFeature library.
- *
- * <p>Most applications should use the global singleton via {@link #getInstance()}; configuration
- * there is shared across all {@link Client}s. For dependency-injection frameworks, testing, or
- * multi-tenant scenarios that need fully independent state (providers, hooks, evaluation context,
- * event handlers, transaction context propagators), create isolated instances via
- * {@link #createIsolated()}.
- *
- * <p><strong>Note:</strong> Isolated API instances (per spec section 1.8) are experimental and
- * subject to change.
- *
- * @see <a href="https://openfeature.dev/specification/sections/flag-evaluation#18-isolated-api-instances">
- *     Spec &sect;1.8 &mdash; Isolated API Instances</a>
+ * The state behind one {@link OpenFeatureAPI}, the global one or an isolated one.
  */
 @Slf4j
 @SuppressWarnings("PMD.UnusedLocalVariable")
-public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
+class DefaultOpenFeatureAPI implements OpenFeatureAPI {
 
     /**
      * Global registry tracking which API instance each provider is currently bound to.
@@ -57,7 +45,7 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
      * <p>Backed by a {@link WeakHashMap} so providers that are discarded without explicit
      * deregistration do not pin the API instance in memory.
      */
-    private static final Map<FeatureProvider, OpenFeatureAPI> GLOBAL_PROVIDER_REGISTRY =
+    private static final Map<FeatureProvider, DefaultOpenFeatureAPI> GLOBAL_PROVIDER_REGISTRY =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     // package-private multi-read/single-write lock (instance-level for isolation)
@@ -68,26 +56,12 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
     private final AtomicReference<EvaluationContext> evaluationContext = new AtomicReference<>();
     private TransactionContextPropagator transactionContextPropagator;
 
-    /**
-     * Creates and returns a new, independent {@link OpenFeatureAPI} instance with fully isolated
-     * state (providers, hooks, evaluation context, event handlers, transaction context
-     * propagators).
-     *
-     * @apiNote This API is experimental and subject to change.
-     * @see <a href="https://openfeature.dev/specification/sections/flag-evaluation#18-isolated-api-instances">
-     *     Spec &sect;1.8 &mdash; Isolated API Instances</a>
-     */
-    public static OpenFeatureAPI createIsolated() {
-        return new OpenFeatureAPI();
-    }
-
-    // Package-private: not part of the public API; use createIsolated().
-    OpenFeatureAPI() {
+    DefaultOpenFeatureAPI() {
         this(new AutoCloseableReentrantReadWriteLock());
     }
 
     // Package-private constructor for testing with a custom lock.
-    OpenFeatureAPI(AutoCloseableReentrantReadWriteLock lock) {
+    DefaultOpenFeatureAPI(AutoCloseableReentrantReadWriteLock lock) {
         this.lock = lock;
         apiHooks = new ConcurrentLinkedQueue<>();
         providerRepository = new ProviderRepository(this);
@@ -95,114 +69,50 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         transactionContextPropagator = new NoOpTransactionContextPropagator();
     }
 
-    private static class SingletonHolder {
-        private static final OpenFeatureAPI INSTANCE = new OpenFeatureAPI();
-    }
-
-    /**
-     * Provisions the {@link OpenFeatureAPI} singleton (if needed) and returns it.
-     *
-     * @return The singleton instance.
-     */
-    public static OpenFeatureAPI getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
-
-    /**
-     * Get metadata about the default provider.
-     *
-     * @return the provider metadata
-     */
+    @Override
     public Metadata getProviderMetadata() {
         return getProvider().getMetadata();
     }
 
-    /**
-     * Get metadata about a registered provider using the client name.
-     * An unbound or empty client name will return metadata from the default provider.
-     *
-     * @param domain an identifier which logically binds clients with providers
-     * @return the provider metadata
-     */
+    @Override
     public Metadata getProviderMetadata(String domain) {
         return getProvider(domain).getMetadata();
     }
 
-    /**
-     * A factory function for creating new, OpenFeature client.
-     * Clients can contain their own state (e.g. logger, hook, context).
-     * Multiple clients can be used to segment feature flag configuration.
-     * All un-named or unbound clients use the default provider.
-     *
-     * @return a new client instance
-     */
+    @Override
     public Client getClient() {
         return getClient(null, null);
     }
 
-    /**
-     * A factory function for creating new domainless OpenFeature client.
-     * Clients can contain their own state (e.g. logger, hook, context).
-     * Multiple clients can be used to segment feature flag configuration.
-     * If there is already a provider bound to this domain, this provider will be used.
-     * Otherwise, the default provider is used until a provider is assigned to that domain.
-     *
-     * @param domain an identifier which logically binds clients with providers
-     * @return a new client instance
-     */
+    @Override
     public Client getClient(String domain) {
         return getClient(domain, null);
     }
 
-    /**
-     * A factory function for creating new domainless OpenFeature client.
-     * Clients can contain their own state (e.g. logger, hook, context).
-     * Multiple clients can be used to segment feature flag configuration.
-     * If there is already a provider bound to this domain, this provider will be used.
-     * Otherwise, the default provider is used until a provider is assigned to that domain.
-     *
-     * @param domain  a identifier which logically binds clients with providers
-     * @param version a version identifier
-     * @return a new client instance
-     */
+    @Override
     public Client getClient(String domain, String version) {
         return new OpenFeatureClient(this, domain, version);
     }
 
-    /**
-     * Sets the global evaluation context, which will be used for all evaluations.
-     *
-     * @param evaluationContext the context
-     * @return api instance
-     */
+    @Override
     public OpenFeatureAPI setEvaluationContext(EvaluationContext evaluationContext) {
         this.evaluationContext.set(evaluationContext);
         return this;
     }
 
-    /**
-     * Gets the global evaluation context, which will be used for all evaluations.
-     *
-     * @return evaluation context
-     */
+    @Override
     public EvaluationContext getEvaluationContext() {
         return evaluationContext.get();
     }
 
-    /**
-     * Return the transaction context propagator.
-     */
+    @Override
     public TransactionContextPropagator getTransactionContextPropagator() {
         try (AutoCloseableLock ignored = lock.readLockAutoCloseable()) {
             return this.transactionContextPropagator;
         }
     }
 
-    /**
-     * Sets the transaction context propagator.
-     *
-     * @throws IllegalArgumentException if {@code transactionContextPropagator} is null
-     */
+    @Override
     public void setTransactionContextPropagator(TransactionContextPropagator transactionContextPropagator) {
         if (transactionContextPropagator == null) {
             throw new IllegalArgumentException("Transaction context propagator cannot be null");
@@ -222,16 +132,12 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         return this.transactionContextPropagator.getTransactionContext();
     }
 
-    /**
-     * Sets the transaction context using the registered transaction context propagator.
-     */
+    @Override
     public void setTransactionContext(EvaluationContext evaluationContext) {
         this.transactionContextPropagator.setTransactionContext(evaluationContext);
     }
 
-    /**
-     * Set the default provider.
-     */
+    @Override
     public void setProvider(FeatureProvider provider) {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
             providerRepository.setProvider(
@@ -244,12 +150,7 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         }
     }
 
-    /**
-     * Add a provider for a domain.
-     *
-     * @param domain   The domain to bind the provider to.
-     * @param provider The provider to set.
-     */
+    @Override
     public void setProvider(String domain, FeatureProvider provider) {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
             providerRepository.setProvider(
@@ -263,15 +164,7 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         }
     }
 
-    /**
-     * Sets the default provider and waits for its initialization to complete.
-     *
-     * <p>Note: If the provider fails during initialization, an {@link OpenFeatureError} will be thrown.
-     * It is recommended to wrap this call in a try-catch block to handle potential initialization failures gracefully.
-     *
-     * @param provider the {@link FeatureProvider} to set as the default.
-     * @throws OpenFeatureError if the provider fails during initialization.
-     */
+    @Override
     public void setProviderAndWait(FeatureProvider provider) throws OpenFeatureError {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
             providerRepository.setProvider(
@@ -284,16 +177,7 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         }
     }
 
-    /**
-     * Add a provider for a domain and wait for initialization to finish.
-     *
-     * <p>Note: If the provider fails during initialization, an {@link OpenFeatureError} will be thrown.
-     * It is recommended to wrap this call in a try-catch block to handle potential initialization failures gracefully.
-     *
-     * @param domain   The domain to bind the provider to.
-     * @param provider The provider to set.
-     * @throws OpenFeatureError if the provider fails during initialization.
-     */
+    @Override
     public void setProviderAndWait(String domain, FeatureProvider provider) throws OpenFeatureError {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
             providerRepository.setProvider(
@@ -352,38 +236,22 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         throw exception;
     }
 
-    /**
-     * Return the default provider.
-     */
+    @Override
     public FeatureProvider getProvider() {
         return providerRepository.getProvider();
     }
 
-    /**
-     * Fetch a provider for a domain. If not found, return the default.
-     *
-     * @param domain The domain to look for.
-     * @return A named {@link FeatureProvider}
-     */
+    @Override
     public FeatureProvider getProvider(String domain) {
         return providerRepository.getProvider(domain);
     }
 
-    /**
-     * Adds hooks for globally, used for all evaluations.
-     * Hooks are run in the order they're added in the before stage. They are run in reverse order for all other stages.
-     *
-     * @param hooks The hook to add.
-     */
+    @Override
     public void addHooks(Hook... hooks) {
         this.apiHooks.addAll(Arrays.asList(hooks));
     }
 
-    /**
-     * Fetch the hooks associated to this client.
-     *
-     * @return A list of {@link Hook}s.
-     */
+    @Override
     public List<Hook> getHooks() {
         return new ArrayList<>(this.apiHooks);
     }
@@ -397,9 +265,7 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         return this.apiHooks;
     }
 
-    /**
-     * Removes all hooks.
-     */
+    @Override
     public void clearHooks() {
         this.apiHooks.clear();
     }
@@ -412,7 +278,7 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
      */
     void registerGlobalProvider(FeatureProvider provider) {
         synchronized (GLOBAL_PROVIDER_REGISTRY) {
-            OpenFeatureAPI existing = GLOBAL_PROVIDER_REGISTRY.get(provider);
+            DefaultOpenFeatureAPI existing = GLOBAL_PROVIDER_REGISTRY.get(provider);
             if (existing != null && existing != this) {
                 throw new IllegalStateException("Provider "
                         + provider.getClass().getName()
@@ -431,12 +297,7 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         GLOBAL_PROVIDER_REGISTRY.remove(provider, this);
     }
 
-    /**
-     * Shut down and reset the current status of OpenFeature API.
-     * This call cleans up all active providers and attempts to shut down internal
-     * event handling mechanisms.
-     * Once shut down is complete, API is reset and ready to use again.
-     */
+    @Override
     public void shutdown() {
         List<FeatureProviderStateManager> managersToShutdown;
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
@@ -462,41 +323,26 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public OpenFeatureAPI onProviderReady(Consumer<EventDetails> handler) {
         return this.on(ProviderEvent.PROVIDER_READY, handler);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public OpenFeatureAPI onProviderConfigurationChanged(Consumer<EventDetails> handler) {
         return this.on(ProviderEvent.PROVIDER_CONFIGURATION_CHANGED, handler);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public OpenFeatureAPI onProviderStale(Consumer<EventDetails> handler) {
         return this.on(ProviderEvent.PROVIDER_STALE, handler);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public OpenFeatureAPI onProviderError(Consumer<EventDetails> handler) {
         return this.on(ProviderEvent.PROVIDER_ERROR, handler);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public OpenFeatureAPI on(ProviderEvent event, Consumer<EventDetails> handler) {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
@@ -505,9 +351,6 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public OpenFeatureAPI removeHandler(ProviderEvent event, Consumer<EventDetails> handler) {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {

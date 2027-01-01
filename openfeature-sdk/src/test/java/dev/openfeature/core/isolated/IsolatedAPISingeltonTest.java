@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.ImmutableContext;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.core.NoOpTransactionContextPropagator;
-import dev.openfeature.core.OpenFeatureAPI;
 import dev.openfeature.core.ThreadLocalTransactionContextPropagator;
 import dev.openfeature.core.providers.memory.InMemoryProvider;
 import java.util.Map;

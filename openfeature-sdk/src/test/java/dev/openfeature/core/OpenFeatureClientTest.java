@@ -16,6 +16,7 @@ import dev.openfeature.api.Hook;
 import dev.openfeature.api.HookContext;
 import dev.openfeature.api.ImmutableContext;
 import dev.openfeature.api.MutableContext;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.Value;
 import dev.openfeature.api.exceptions.FatalError;
 import dev.openfeature.core.fixtures.HookFixtures;
@@ -51,7 +52,7 @@ class OpenFeatureClientTest implements HookFixtures {
     @Test
     @DisplayName("should not throw exception if hook has different type argument than hookContext")
     void shouldNotThrowExceptionIfHookHasDifferentTypeArgumentThanHookContext() {
-        OpenFeatureAPI api = new OpenFeatureAPI();
+        OpenFeatureAPI api = new DefaultOpenFeatureAPI();
         api.setProviderAndWait(
                 "shouldNotThrowExceptionIfHookHasDifferentTypeArgumentThanHookContext",
                 TestProvider.builder().initsToReady());
@@ -72,7 +73,7 @@ class OpenFeatureClientTest implements HookFixtures {
     @Test
     @DisplayName("addHooks should allow chaining by returning the same client instance")
     void addHooksShouldAllowChaining() {
-        OpenFeatureAPI api = mock(OpenFeatureAPI.class);
+        DefaultOpenFeatureAPI api = mock(DefaultOpenFeatureAPI.class);
         OpenFeatureClient client = new OpenFeatureClient(api, "name", "version");
         Hook<?> hook1 = Mockito.mock(Hook.class);
         Hook<?> hook2 = Mockito.mock(Hook.class);
@@ -84,7 +85,7 @@ class OpenFeatureClientTest implements HookFixtures {
     @Test
     @DisplayName("setEvaluationContext should allow chaining by returning the same client instance")
     void setEvaluationContextShouldAllowChaining() {
-        OpenFeatureAPI api = mock(OpenFeatureAPI.class);
+        DefaultOpenFeatureAPI api = mock(DefaultOpenFeatureAPI.class);
         OpenFeatureClient client = new OpenFeatureClient(api, "name", "version");
         EvaluationContext ctx = new ImmutableContext("targeting key", new HashMap<>());
 
@@ -96,7 +97,7 @@ class OpenFeatureClientTest implements HookFixtures {
     @DisplayName("Should not call evaluation methods when the provider has state FATAL")
     void shouldNotCallEvaluationMethodsWhenProviderIsInFatalErrorState() {
         var provider = TestProvider.builder().initWaitsFor(100).initsToFatal();
-        OpenFeatureAPI api = new OpenFeatureAPI();
+        OpenFeatureAPI api = new DefaultOpenFeatureAPI();
         Client client = api.getClient("shouldNotCallEvaluationMethodsWhenProviderIsInFatalErrorState");
 
         assertThrows(
@@ -112,7 +113,7 @@ class OpenFeatureClientTest implements HookFixtures {
     void shouldNotCallEvaluationMethodsWhenProviderIsInNotReadyState() {
         var awaitable = new EmissionAwaitable();
         var provider = TestProvider.builder().initWaitsFor(awaitable).initsToReady();
-        OpenFeatureAPI api = new OpenFeatureAPI();
+        OpenFeatureAPI api = new DefaultOpenFeatureAPI();
         api.setProvider("shouldNotCallEvaluationMethodsWhenProviderIsInNotReadyState", provider);
         Client client = api.getClient("shouldNotCallEvaluationMethodsWhenProviderIsInNotReadyState");
         FlagEvaluationDetails<Boolean> details = client.getBooleanDetails("key", true);
@@ -125,7 +126,7 @@ class OpenFeatureClientTest implements HookFixtures {
     @ValueSource(booleans = {true, false})
     @DisplayName("Should support usage of HookData with/without error")
     void shouldSupportUsageOfHookData(boolean isError) {
-        OpenFeatureAPI api = new OpenFeatureAPI();
+        OpenFeatureAPI api = new DefaultOpenFeatureAPI();
         api.setProviderAndWait(
                 "shouldSupportUsageOfHookData",
                 TestProvider.builder().allowUnknownFlags(!isError).initsToReady());
@@ -149,7 +150,7 @@ class OpenFeatureClientTest implements HookFixtures {
 
     @Test
     void flagEvaluationsUseTheCorrectContext() {
-        OpenFeatureAPI api = new OpenFeatureAPI();
+        OpenFeatureAPI api = new DefaultOpenFeatureAPI();
         api.setTransactionContextPropagator(new ThreadLocalTransactionContextPropagator());
         var provider = TestProvider.builder().allowUnknownFlags(true).initsToReady();
         api.setProviderAndWait(provider);

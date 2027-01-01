@@ -2,6 +2,7 @@ package dev.openfeature.core;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import dev.openfeature.api.OpenFeatureAPI;
 import org.junit.jupiter.api.Test;
 
 class OpenFeatureAPISingeltonTest {

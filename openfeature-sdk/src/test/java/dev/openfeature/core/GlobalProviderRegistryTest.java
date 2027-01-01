@@ -15,7 +15,7 @@ class GlobalProviderRegistryTest {
     @Test
     @DisplayName("no throw when same API instance re-registers the same provider")
     void noThrowWhenSameInstanceReRegisters() {
-        OpenFeatureAPI api = new OpenFeatureAPI();
+        DefaultOpenFeatureAPI api = new DefaultOpenFeatureAPI();
         NoOpProvider provider = new NoOpProvider();
 
         assertThatCode(() -> {
@@ -32,8 +32,8 @@ class GlobalProviderRegistryTest {
     @Test
     @DisplayName("deregister removes provider from global registry")
     void deregisterRemovesProviderFromRegistry() {
-        OpenFeatureAPI api1 = new OpenFeatureAPI();
-        OpenFeatureAPI api2 = new OpenFeatureAPI();
+        DefaultOpenFeatureAPI api1 = new DefaultOpenFeatureAPI();
+        DefaultOpenFeatureAPI api2 = new DefaultOpenFeatureAPI();
         NoOpProvider provider = new NoOpProvider();
 
         api1.registerGlobalProvider(provider);
@@ -50,8 +50,8 @@ class GlobalProviderRegistryTest {
     @Test
     @DisplayName("deregister is a no-op when called by non-owner instance")
     void deregisterIsNoOpForNonOwner() {
-        OpenFeatureAPI api1 = new OpenFeatureAPI();
-        OpenFeatureAPI api2 = new OpenFeatureAPI();
+        DefaultOpenFeatureAPI api1 = new DefaultOpenFeatureAPI();
+        DefaultOpenFeatureAPI api2 = new DefaultOpenFeatureAPI();
         NoOpProvider provider = new NoOpProvider();
 
         api1.registerGlobalProvider(provider);
@@ -72,7 +72,7 @@ class GlobalProviderRegistryTest {
     @Test
     @DisplayName("double shutdown on API instance is safe")
     void doubleShutdownIsSafe() {
-        OpenFeatureAPI api = new OpenFeatureAPI();
+        DefaultOpenFeatureAPI api = new DefaultOpenFeatureAPI();
         api.setProvider(new NoOpProvider());
 
         assertThatCode(() -> {

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.core.internal.AutoCloseableReentrantReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -25,7 +26,7 @@ class LockingSingeltonTest {
     @BeforeEach
     void beforeEach() {
         apiLock = setupLock(apiLock, mockInnerReadLock(), mockInnerWriteLock());
-        api = new OpenFeatureAPI(apiLock);
+        api = new DefaultOpenFeatureAPI(apiLock);
         client = (OpenFeatureClient) api.getClient("LockingTest");
 
         clientHooksLock = setupLock(clientHooksLock, mockInnerReadLock(), mockInnerWriteLock());

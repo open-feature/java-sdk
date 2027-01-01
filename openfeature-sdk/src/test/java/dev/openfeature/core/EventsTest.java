@@ -15,6 +15,7 @@ import dev.openfeature.api.Client;
 import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EventDetails;
 import dev.openfeature.api.ImmutableMetadata;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
@@ -37,7 +38,7 @@ class EventsTest {
 
     @BeforeEach
     void setUp() {
-        api = new OpenFeatureAPI();
+        api = new DefaultOpenFeatureAPI();
     }
 
     @Nested

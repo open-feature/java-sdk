@@ -3,8 +3,8 @@ package dev.openfeature.core.e2e.steps;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderState;
-import dev.openfeature.core.OpenFeatureAPI;
 import dev.openfeature.core.e2e.State;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;

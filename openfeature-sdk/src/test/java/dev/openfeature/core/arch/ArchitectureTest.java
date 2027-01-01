@@ -20,11 +20,8 @@ public class ArchitectureTest {
             .callMethodWhere(describe(
                     "Avoid Internal usage of OpenFeatureAPI.GetInstances",
                     // Target method may not reside in class annotated with BusinessException
-                    methodCall -> methodCall
-                                    .getTarget()
-                                    .getOwner()
-                                    .getFullName()
-                                    .equals("dev.openfeature.core.OpenFeatureAPI")
-                            // And target method may not have the static modifier
-                            && methodCall.getTarget().getName().equals("getInstance")));
+                    methodCall ->
+                            methodCall.getTarget().getOwner().getFullName().equals("dev.openfeature.api.OpenFeatureAPI")
+                                    // And target method may not have the static modifier
+                                    && methodCall.getTarget().getName().equals("getInstance")));
 }

@@ -9,6 +9,7 @@ import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.ImmutableContext;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.TransactionContextPropagator;
 import dev.openfeature.core.fixtures.ProviderFixture;
 import dev.openfeature.core.testutils.exception.TestException;
@@ -34,7 +35,7 @@ class ShutdownBehaviorSpecTest {
 
     @BeforeEach
     void resetFeatureProvider() {
-        api = new OpenFeatureAPI();
+        api = new DefaultOpenFeatureAPI();
         setFeatureProvider(new NoOpProvider());
     }
 

@@ -39,11 +39,6 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * OpenFeature Client implementation.
- * You should not instantiate this or reference this class.
- * Use the dev.openfeature.api.Client interface instead.
- *
- * @see Client
- * @deprecated // TODO: eventually we will make this non-public. See issue #872
  */
 @Slf4j
 @SuppressWarnings({
@@ -53,10 +48,9 @@ import lombok.extern.slf4j.Slf4j;
     "unchecked",
     "rawtypes"
 })
-@Deprecated() // TODO: eventually we will make this non-public. See issue #872
-public class OpenFeatureClient implements Client {
+class OpenFeatureClient implements Client {
 
-    private final OpenFeatureAPI openfeatureApi;
+    private final DefaultOpenFeatureAPI openfeatureApi;
 
     @Getter
     private final String domain;
@@ -71,18 +65,14 @@ public class OpenFeatureClient implements Client {
     private final ClientMetadata clientMetadata;
 
     /**
-     * Deprecated public constructor. Use OpenFeature.API.getClient() instead.
+     * Creates a client.
      *
-     * @param openFeatureAPI Backing global singleton
+     * @param openFeatureAPI the API the client belongs to
      * @param domain         An identifier which logically binds clients with
      *                       providers (used by observability tools).
      * @param version        Version of the client (used by observability tools).
-     * @deprecated Do not use this constructor. It's for internal use only.
-     *         Clients created using it will not run event handlers.
-     *         Use the OpenFeatureAPI's getClient factory method instead.
      */
-    @Deprecated() // TODO: eventually we will make this non-public. See issue #872
-    public OpenFeatureClient(OpenFeatureAPI openFeatureAPI, String domain, String version) {
+    OpenFeatureClient(DefaultOpenFeatureAPI openFeatureAPI, String domain, String version) {
         this.openfeatureApi = openFeatureAPI;
         this.domain = domain;
         this.version = version;
@@ -91,26 +81,17 @@ public class OpenFeatureClient implements Client {
         this.clientMetadata = this::getDomain;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public ProviderState getProviderState() {
         return openfeatureApi.getFeatureProviderStateManager(domain).getState();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void track(String trackingEventName) {
         validateTrackingEventName(trackingEventName);
         invokeTrack(trackingEventName, null, null);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void track(String trackingEventName, EvaluationContext context) {
         validateTrackingEventName(trackingEventName);
@@ -118,9 +99,6 @@ public class OpenFeatureClient implements Client {
         invokeTrack(trackingEventName, context, null);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void track(String trackingEventName, TrackingEventDetails details) {
         validateTrackingEventName(trackingEventName);
@@ -128,9 +106,6 @@ public class OpenFeatureClient implements Client {
         invokeTrack(trackingEventName, null, details);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public void track(String trackingEventName, EvaluationContext context, TrackingEventDetails details) {
         validateTrackingEventName(trackingEventName);
@@ -139,35 +114,23 @@ public class OpenFeatureClient implements Client {
         invokeTrack(trackingEventName, mergeEvaluationContext(context), details);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public OpenFeatureClient addHooks(Hook... hooks) {
         this.clientHooks.addAll(Arrays.asList(hooks));
         return this;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public List<Hook> getHooks() {
         return new ArrayList<>(this.clientHooks);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public OpenFeatureClient setEvaluationContext(EvaluationContext evaluationContext) {
         this.evaluationContext.set(evaluationContext);
         return this;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public EvaluationContext getEvaluationContext() {
         return this.evaluationContext.get();
@@ -527,50 +490,32 @@ public class OpenFeatureClient implements Client {
         return clientMetadata;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public Client onProviderReady(Consumer<EventDetails> handler) {
         return on(ProviderEvent.PROVIDER_READY, handler);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public Client onProviderConfigurationChanged(Consumer<EventDetails> handler) {
         return on(ProviderEvent.PROVIDER_CONFIGURATION_CHANGED, handler);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public Client onProviderError(Consumer<EventDetails> handler) {
         return on(ProviderEvent.PROVIDER_ERROR, handler);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public Client onProviderStale(Consumer<EventDetails> handler) {
         return on(ProviderEvent.PROVIDER_STALE, handler);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public Client on(ProviderEvent event, Consumer<EventDetails> handler) {
         openfeatureApi.addHandler(domain, event, handler);
         return this;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public Client removeHandler(ProviderEvent event, Consumer<EventDetails> handler) {
         openfeatureApi.removeHandler(domain, event, handler);

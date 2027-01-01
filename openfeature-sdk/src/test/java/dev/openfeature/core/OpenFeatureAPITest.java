@@ -18,6 +18,7 @@ import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.ImmutableContext;
 import dev.openfeature.api.MutableTrackingEventDetails;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.core.testutils.testProvider.TestProvider;
@@ -36,7 +37,7 @@ class OpenFeatureAPITest {
 
     @BeforeEach
     void setupTest() {
-        api = new OpenFeatureAPI();
+        api = new DefaultOpenFeatureAPI();
     }
 
     @Test
@@ -100,7 +101,7 @@ class OpenFeatureAPITest {
 
     @Test
     void setEvaluationContextShouldAllowChaining() {
-        OpenFeatureClient client = new OpenFeatureClient(api, "name", "version");
+        OpenFeatureClient client = new OpenFeatureClient(new DefaultOpenFeatureAPI(), "name", "version");
         EvaluationContext ctx = new ImmutableContext("targeting key", new HashMap<>());
         OpenFeatureClient result = client.setEvaluationContext(ctx);
         assertEquals(client, result);

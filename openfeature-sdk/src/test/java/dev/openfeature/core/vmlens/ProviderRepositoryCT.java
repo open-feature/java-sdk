@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import com.vmlens.api.AllInterleavings;
 import com.vmlens.api.Runner;
 import dev.openfeature.api.FeatureProvider;
-import dev.openfeature.core.OpenFeatureAPI;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.core.OpenFeatureAPITestUtil;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;

@@ -16,6 +16,7 @@ import dev.openfeature.api.Hook;
 import dev.openfeature.api.HookContext;
 import dev.openfeature.api.ImmutableContext;
 import dev.openfeature.api.MutableContext;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Reason;
@@ -37,7 +38,7 @@ class DeveloperExperienceTest implements HookFixtures {
 
     @BeforeEach
     void setUp() {
-        api = new OpenFeatureAPI();
+        api = new DefaultOpenFeatureAPI();
     }
 
     @Test
@@ -114,7 +115,7 @@ class DeveloperExperienceTest implements HookFixtures {
     void providerLockedPerTransaction() {
 
         final String defaultValue = "string-value";
-        final OpenFeatureAPI api = new OpenFeatureAPI();
+        final OpenFeatureAPI api = new DefaultOpenFeatureAPI();
         var provider1 = TestProvider.builder().initsToReady();
         var provider2 = TestProvider.builder().initsToReady();
 

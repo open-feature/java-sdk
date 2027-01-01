@@ -3,6 +3,7 @@ package dev.openfeature.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.openfeature.api.Client;
+import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.core.testutils.testProvider.TestProvider;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,7 @@ class ClientProviderMappingTest {
 
     @Test
     void clientProviderTest() {
-        OpenFeatureAPI api = new OpenFeatureAPI();
+        OpenFeatureAPI api = new DefaultOpenFeatureAPI();
 
         var provider1 = TestProvider.builder().initsToReady();
         var provider2 = TestProvider.builder().initsToReady();
