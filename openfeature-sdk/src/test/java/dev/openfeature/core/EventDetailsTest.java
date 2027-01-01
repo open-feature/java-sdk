@@ -21,7 +21,7 @@ class EventDetailsTest {
 
         EventDetails details = DefaultOpenFeatureAPI.toEventDetails(providerEventDetails, "provider", null);
 
-        assertThat(details.getErrorCode()).isEqualTo(ErrorCode.PROVIDER_NOT_READY);
+        assertThat(details.errorCode()).isEqualTo(ErrorCode.PROVIDER_NOT_READY);
     }
 
     @Test
@@ -30,7 +30,7 @@ class EventDetailsTest {
         EventDetails details = DefaultOpenFeatureAPI.toEventDetails(
                 ProviderEventDetails.builder().build(), "provider", null);
 
-        assertThat(details.getErrorCode()).isNull();
+        assertThat(details.errorCode()).isNull();
     }
 
     @Test
@@ -47,11 +47,11 @@ class EventDetailsTest {
 
         EventDetails details = DefaultOpenFeatureAPI.toEventDetails(providerEventDetails, "provider", "domain");
 
-        assertThat(details.getFlagsChanged()).isEqualTo(providerEventDetails.getFlagsChanged());
-        assertThat(details.getMessage()).isEqualTo(providerEventDetails.getMessage());
-        assertThat(details.getEventMetadata()).isEqualTo(providerEventDetails.getEventMetadata());
-        assertThat(details.getErrorCode()).isEqualTo(providerEventDetails.getErrorCode());
-        assertThat(details.getProviderName()).isEqualTo("provider", null);
-        assertThat(details.getDomain()).isEqualTo("domain");
+        assertThat(details.flagsChanged()).isEqualTo(providerEventDetails.flagsChanged());
+        assertThat(details.message()).isEqualTo(providerEventDetails.message());
+        assertThat(details.eventMetadata()).isEqualTo(providerEventDetails.eventMetadata());
+        assertThat(details.errorCode()).isEqualTo(providerEventDetails.errorCode());
+        assertThat(details.providerName()).isEqualTo("provider", null);
+        assertThat(details.domain()).isEqualTo("domain");
     }
 }

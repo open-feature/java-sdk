@@ -128,8 +128,8 @@ class InMemoryProviderTest {
         provider.updateFlags(flags);
 
         await().untilAsserted(() -> verify(handler, times(1))
-                .accept(argThat(details ->
-                        details.getFlagsChanged().size() == buildFlags().size())));
+                .accept(argThat(
+                        details -> details.flagsChanged().size() == buildFlags().size())));
     }
 
     @Test

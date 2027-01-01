@@ -85,8 +85,7 @@ class EventsTest {
                             .initsToError();
                     api.onProviderError(handler);
                     api.setProvider(name, provider);
-                    verify(handler, timeout(TIMEOUT))
-                            .accept(argThat(details -> name.equals(details.getProviderName())));
+                    verify(handler, timeout(TIMEOUT)).accept(argThat(details -> name.equals(details.providerName())));
                 }
             }
 
@@ -237,7 +236,7 @@ class EventsTest {
                 // set provider after getting a client
                 api.setProviderAndWait(name, provider);
                 verify(handler, timeout(TIMEOUT).atLeastOnce())
-                        .accept(argThat(details -> details.getDomain().equals(name)));
+                        .accept(argThat(details -> details.domain().equals(name)));
             }
 
             @Test
@@ -256,7 +255,7 @@ class EventsTest {
                 Client client = api.getClient(name);
                 client.onProviderReady(handler);
                 verify(handler, timeout(TIMEOUT).atLeastOnce())
-                        .accept(argThat(details -> details.getDomain().equals(name)));
+                        .accept(argThat(details -> details.domain().equals(name)));
             }
 
             @Test
@@ -274,7 +273,7 @@ class EventsTest {
                 client.onProviderError(handler);
                 // set provider after getting a client
                 api.setProvider(name, provider);
-                verify(handler, timeout(TIMEOUT)).accept(argThat(details -> name.equals(details.getDomain())));
+                verify(handler, timeout(TIMEOUT)).accept(argThat(details -> name.equals(details.domain())));
             }
 
             @Test
@@ -293,7 +292,7 @@ class EventsTest {
                 Client client = api.getClient(name);
                 client.onProviderError(handler);
                 verify(handler, timeout(TIMEOUT)).accept(argThat(details -> {
-                    return name.equals(details.getDomain());
+                    return name.equals(details.domain());
                 }));
             }
         }
@@ -322,7 +321,7 @@ class EventsTest {
                         ProviderEvent.PROVIDER_CONFIGURATION_CHANGED,
                         EventDetails.builder().build());
                 verify(handler, timeout(TIMEOUT))
-                        .accept(argThat(details -> details.getDomain().equals(name)));
+                        .accept(argThat(details -> details.domain().equals(name)));
             }
 
             @Test
@@ -346,7 +345,7 @@ class EventsTest {
                         ProviderEvent.PROVIDER_CONFIGURATION_CHANGED,
                         EventDetails.builder().build());
                 verify(handler, timeout(TIMEOUT))
-                        .accept(argThat(details -> details.getDomain().equals(name)));
+                        .accept(argThat(details -> details.domain().equals(name)));
             }
 
             @Test
@@ -381,7 +380,7 @@ class EventsTest {
                     provider.emit(eventType, ProviderEventDetails.builder().build());
                 });
                 ArgumentMatcher<EventDetails> nameMatches =
-                        (EventDetails details) -> details.getDomain().equals(name);
+                        (EventDetails details) -> details.domain().equals(name);
                 verify(handler1, timeout(TIMEOUT).atLeastOnce()).accept(argThat(nameMatches));
                 verify(handler2, timeout(TIMEOUT).atLeastOnce()).accept(argThat(nameMatches));
                 verify(handler3, timeout(TIMEOUT).atLeastOnce()).accept(argThat(nameMatches));
@@ -559,7 +558,7 @@ class EventsTest {
                 "errorsRaisedBySdkMustCarryErrorCode", TestProvider.builder().initsToFatal());
 
         verify(handler, timeout(TIMEOUT))
-                .accept(argThat((EventDetails details) -> ErrorCode.PROVIDER_FATAL.equals(details.getErrorCode())));
+                .accept(argThat((EventDetails details) -> ErrorCode.PROVIDER_FATAL.equals(details.errorCode())));
     }
 
     @Test
@@ -597,18 +596,18 @@ class EventsTest {
 
         // both global and client handler should have all the fields.
         verify(handler1, timeout(TIMEOUT)).accept(argThat((EventDetails eventDetails) -> {
-            return metadata.equals(eventDetails.getEventMetadata())
+            return metadata.equals(eventDetails.eventMetadata())
                     // TODO: issue for client name in events
-                    && flagsChanged.equals(eventDetails.getFlagsChanged())
-                    && message.equals(eventDetails.getMessage())
-                    && errorCode.equals(eventDetails.getErrorCode());
+                    && flagsChanged.equals(eventDetails.flagsChanged())
+                    && message.equals(eventDetails.message())
+                    && errorCode.equals(eventDetails.errorCode());
         }));
         verify(handler2, timeout(TIMEOUT)).accept(argThat((EventDetails eventDetails) -> {
-            return metadata.equals(eventDetails.getEventMetadata())
-                    && flagsChanged.equals(eventDetails.getFlagsChanged())
-                    && message.equals(eventDetails.getMessage())
-                    && errorCode.equals(eventDetails.getErrorCode())
-                    && name.equals(eventDetails.getDomain());
+            return metadata.equals(eventDetails.eventMetadata())
+                    && flagsChanged.equals(eventDetails.flagsChanged())
+                    && message.equals(eventDetails.message())
+                    && errorCode.equals(eventDetails.errorCode())
+                    && name.equals(eventDetails.domain());
         }));
     }
 
@@ -692,7 +691,7 @@ class EventsTest {
                 ProviderEvent.PROVIDER_CONFIGURATION_CHANGED,
                 ProviderEventDetails.builder().build());
         ArgumentMatcher<EventDetails> nameMatches =
-                (EventDetails details) -> details.getDomain().equals(name);
+                (EventDetails details) -> details.domain().equals(name);
 
         verify(handler, timeout(TIMEOUT).times(1)).accept(argThat(nameMatches));
 

@@ -55,7 +55,7 @@ class FeatureProviderStateManager {
 
     public void onEmit(ProviderEvent event, ProviderEventDetails details) {
         if (ProviderEvent.PROVIDER_ERROR.equals(event)) {
-            if (details != null && details.getErrorCode() == ErrorCode.PROVIDER_FATAL) {
+            if (details != null && details.errorCode() == ErrorCode.PROVIDER_FATAL) {
                 setState(ProviderState.FATAL);
             } else {
                 setState(ProviderState.ERROR);

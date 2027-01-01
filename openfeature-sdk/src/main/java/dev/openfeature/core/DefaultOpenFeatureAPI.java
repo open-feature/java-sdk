@@ -426,10 +426,10 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
         return EventDetails.builder()
                 .domain(domain)
                 .providerName(providerName)
-                .flagsChanged(details.getFlagsChanged())
-                .eventMetadata(details.getEventMetadata())
-                .message(details.getMessage())
-                .errorCode(details.getErrorCode())
+                .flagsChanged(details.flagsChanged())
+                .eventMetadata(details.eventMetadata())
+                .message(details.message())
+                .errorCode(details.errorCode())
                 .build();
     }
 }
