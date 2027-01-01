@@ -11,34 +11,34 @@ public interface BaseEvaluation<T> {
      *
      * @return {T} the resolve value
      */
-    T getValue();
+    T value();
 
     /**
      * Returns an identifier for this value, if applicable.
      *
      * @return {String} value identifier
      */
-    String getVariant();
+    String variant();
 
     /**
      * Describes how we came to the value that we're returning.
      *
      * @return {Reason}
      */
-    String getReason();
+    String reason();
 
     /**
      * The error code, if applicable. Should only be set when the Reason is ERROR.
      *
      * @return {ErrorCode}
      */
-    ErrorCode getErrorCode();
+    ErrorCode errorCode();
 
     /**
-     * The error message (usually from exception.getMessage()), if applicable.
+     * The error message (usually from exception.message()), if applicable.
      * Should only be set when the Reason is ERROR.
      *
      * @return {String}
      */
-    String getErrorMessage();
+    String errorMessage();
 }

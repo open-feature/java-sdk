@@ -80,11 +80,11 @@ class NoSdkApiTest {
     }
 
     private static void assertDefault(FlagEvaluationDetails<?> details, Object defaultValue) {
-        assertThat(details.getFlagKey()).isEqualTo("flag");
-        assertThat(details.getValue()).isEqualTo(defaultValue);
-        assertThat(details.getReason()).isEqualTo(Reason.ERROR.toString());
-        assertThat(details.getErrorCode()).isEqualTo(ErrorCode.PROVIDER_NOT_READY);
-        assertThat(details.getErrorMessage()).contains("No OpenFeature SDK");
+        assertThat(details.flagKey()).isEqualTo("flag");
+        assertThat(details.value()).isEqualTo(defaultValue);
+        assertThat(details.reason()).isEqualTo(Reason.ERROR.toString());
+        assertThat(details.errorCode()).isEqualTo(ErrorCode.PROVIDER_NOT_READY);
+        assertThat(details.errorMessage()).contains("No OpenFeature SDK");
     }
 
     @Test
@@ -97,13 +97,12 @@ class NoSdkApiTest {
         assertThat(api.getProviderMetadata().getName())
                 .isEqualTo("No OpenFeature SDK")
                 .isEqualTo(api.getProviderMetadata("domain").getName());
-        assertThat(provider.getBooleanEvaluation("flag", true, ctx).getValue()).isEqualTo(true);
-        assertThat(provider.getStringEvaluation("flag", "default", ctx).getValue())
-                .isEqualTo("default");
-        assertThat(provider.getIntegerEvaluation("flag", 1, ctx).getValue()).isEqualTo(1);
-        assertThat(provider.getLongEvaluation("flag", 1L, ctx).getValue()).isEqualTo(1L);
-        assertThat(provider.getDoubleEvaluation("flag", 1.5, ctx).getValue()).isEqualTo(1.5);
-        assertThat(provider.getObjectEvaluation("flag", object, ctx).getValue()).isEqualTo(object);
+        assertThat(provider.getBooleanEvaluation("flag", true, ctx).value()).isEqualTo(true);
+        assertThat(provider.getStringEvaluation("flag", "default", ctx).value()).isEqualTo("default");
+        assertThat(provider.getIntegerEvaluation("flag", 1, ctx).value()).isEqualTo(1);
+        assertThat(provider.getLongEvaluation("flag", 1L, ctx).value()).isEqualTo(1L);
+        assertThat(provider.getDoubleEvaluation("flag", 1.5, ctx).value()).isEqualTo(1.5);
+        assertThat(provider.getObjectEvaluation("flag", object, ctx).value()).isEqualTo(object);
     }
 
     @Test

@@ -11,7 +11,7 @@ public class NoOpProviderTest {
     void bool() {
         NoOpProvider p = new NoOpProvider();
         ProviderEvaluation<Boolean> eval = p.getBooleanEvaluation("key", true, null);
-        assertEquals(true, eval.getValue());
+        assertEquals(true, eval.value());
     }
 
     @Test
@@ -19,21 +19,21 @@ public class NoOpProviderTest {
         NoOpProvider p = new NoOpProvider();
 
         ProviderEvaluation<String> eval = p.getStringEvaluation("key", "works", null);
-        assertEquals("works", eval.getValue());
+        assertEquals("works", eval.value());
     }
 
     @Test
     void integer() {
         NoOpProvider p = new NoOpProvider();
         ProviderEvaluation<Integer> eval = p.getIntegerEvaluation("key", 4, null);
-        assertEquals(4, eval.getValue());
+        assertEquals(4, eval.value());
     }
 
     @Test
     void noOpdouble() {
         NoOpProvider p = new NoOpProvider();
         ProviderEvaluation<Double> eval = p.getDoubleEvaluation("key", 0.4, null);
-        assertEquals(0.4, eval.getValue());
+        assertEquals(0.4, eval.value());
     }
 
     @Test
@@ -41,6 +41,6 @@ public class NoOpProviderTest {
         NoOpProvider p = new NoOpProvider();
         Value s = new Value();
         ProviderEvaluation<Value> eval = p.getObjectEvaluation("key", s, null);
-        assertEquals(s, eval.getValue());
+        assertEquals(s, eval.value());
     }
 }

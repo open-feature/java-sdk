@@ -186,7 +186,7 @@ class InMemoryProviderTest {
         local.initialize(new ImmutableContext());
         assertEquals(
                 42L,
-                local.getLongEvaluation("targeted", 0L, new ImmutableContext()).getValue());
+                local.getLongEvaluation("targeted", 0L, new ImmutableContext()).value());
     }
 
     @SneakyThrows
@@ -214,6 +214,6 @@ class InMemoryProviderTest {
         local.initialize(new ImmutableContext());
         assertEquals(
                 7L,
-                local.getLongEvaluation("targeted", 0L, new ImmutableContext()).getValue());
+                local.getLongEvaluation("targeted", 0L, new ImmutableContext()).value());
     }
 }

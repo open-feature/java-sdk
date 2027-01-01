@@ -61,7 +61,7 @@ public class FlagStepDefinitions {
 
     @Then("the resolved details value should be {string}")
     public void the_resolved_details_value_should_be(String value) {
-        Object evaluationValue = state.evaluation.getValue();
+        Object evaluationValue = state.evaluation.value();
         if (state.flag.type.equalsIgnoreCase("object")) {
             assertThat(((Value) evaluationValue).asStructure().asObjectMap())
                     .isEqualTo(((Value) Utils.convert(value, state.flag.type))
@@ -74,50 +74,50 @@ public class FlagStepDefinitions {
 
     @Then("the flag key should be {string}")
     public void the_flag_key_should_be(String key) {
-        assertThat(state.evaluation.getFlagKey()).isEqualTo(key);
+        assertThat(state.evaluation.flagKey()).isEqualTo(key);
     }
 
     @Then("the reason should be {string}")
     public void the_reason_should_be(String reason) {
-        assertThat(state.evaluation.getReason()).isEqualTo(reason);
+        assertThat(state.evaluation.reason()).isEqualTo(reason);
     }
 
     @Then("the variant should be {string}")
     public void the_variant_should_be(String variant) {
-        assertThat(state.evaluation.getVariant()).isEqualTo(variant);
+        assertThat(state.evaluation.variant()).isEqualTo(variant);
     }
 
     @Then("the error-code should be {string}")
     public void the_error_code_should_be(String errorCode) {
         if (errorCode.isEmpty()) {
-            assertThat(state.evaluation.getErrorCode()).isNull();
+            assertThat(state.evaluation.errorCode()).isNull();
         } else {
-            assertThat(state.evaluation.getErrorCode()).isEqualTo(ErrorCode.valueOf(errorCode));
+            assertThat(state.evaluation.errorCode()).isEqualTo(ErrorCode.valueOf(errorCode));
         }
     }
 
     @Then("the error message should contain {string}")
     public void the_error_message_should_contain(String messageSubstring) {
-        assertThat(state.evaluation.getErrorMessage()).contains(messageSubstring);
+        assertThat(state.evaluation.errorMessage()).contains(messageSubstring);
     }
 
     @Then("the resolved metadata value \"{}\" with type \"{}\" should be \"{}\"")
     public void theResolvedMetadataValueShouldBe(String key, String type, String value)
             throws NoSuchFieldException, IllegalAccessException {
-        Field f = state.evaluation.getFlagMetadata().getClass().getDeclaredField("metadata");
+        Field f = state.evaluation.flagMetadata().getClass().getDeclaredField("metadata");
         f.setAccessible(true);
-        HashMap<String, Object> metadata = (HashMap<String, Object>) f.get(state.evaluation.getFlagMetadata());
+        HashMap<String, Object> metadata = (HashMap<String, Object>) f.get(state.evaluation.flagMetadata());
         assertThat(metadata).containsEntry(key, Utils.convert(value, type));
     }
 
     @Then("the resolved metadata is empty")
     public void theResolvedMetadataIsEmpty() {
-        assertThat(state.evaluation.getFlagMetadata().isEmpty()).isTrue();
+        assertThat(state.evaluation.flagMetadata().isEmpty()).isTrue();
     }
 
     @Then("the resolved metadata should contain")
     public void theResolvedMetadataShouldContain(DataTable dataTable) {
-        ImmutableMetadata evaluationMetadata = state.evaluation.getFlagMetadata();
+        ImmutableMetadata evaluationMetadata = state.evaluation.flagMetadata();
         List<List<String>> asLists = dataTable.asLists();
         for (int i = 1; i < asLists.size(); i++) { // skip the header of the table
             List<String> line = asLists.get(i);

@@ -137,8 +137,8 @@ class FlagEvaluationSpecTest implements HookFixtures {
         api.setProvider(providerName, provider);
         Client client = api.getClient(providerName);
         FlagEvaluationDetails<Boolean> details = client.getBooleanDetails("return_error_when_not_initialized", false);
-        assertEquals(ErrorCode.PROVIDER_NOT_READY, details.getErrorCode());
-        assertEquals(Reason.ERROR.toString(), details.getReason());
+        assertEquals(ErrorCode.PROVIDER_NOT_READY, details.errorCode());
+        assertEquals(Reason.ERROR.toString(), details.reason());
     }
 
     @Specification(
@@ -449,10 +449,10 @@ class FlagEvaluationSpecTest implements HookFixtures {
         boolean defaultValue = false;
         assertFalse(c.getBooleanValue("key", defaultValue));
         FlagEvaluationDetails<Boolean> details = c.getBooleanDetails("key", defaultValue);
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, details.getErrorCode());
-        assertEquals(TestConstants.BROKEN_MESSAGE, details.getErrorMessage());
-        assertEquals(Reason.ERROR.toString(), details.getReason());
-        assertEquals(defaultValue, details.getValue());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, details.errorCode());
+        assertEquals(TestConstants.BROKEN_MESSAGE, details.errorMessage());
+        assertEquals(Reason.ERROR.toString(), details.reason());
+        assertEquals(defaultValue, details.value());
     }
 
     @Specification(
@@ -478,10 +478,10 @@ class FlagEvaluationSpecTest implements HookFixtures {
         boolean defaultValue = false;
         assertFalse(c.getBooleanValue("key", defaultValue));
         FlagEvaluationDetails<Boolean> details = c.getBooleanDetails("key", defaultValue);
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, details.getErrorCode());
-        assertEquals(TestConstants.BROKEN_MESSAGE, details.getErrorMessage());
-        assertEquals(Reason.ERROR.toString(), details.getReason());
-        assertEquals(defaultValue, details.getValue());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, details.errorCode());
+        assertEquals(TestConstants.BROKEN_MESSAGE, details.errorMessage());
+        assertEquals(Reason.ERROR.toString(), details.reason());
+        assertEquals(defaultValue, details.value());
     }
 
     @Specification(
@@ -493,7 +493,7 @@ class FlagEvaluationSpecTest implements HookFixtures {
         Client c = api.getClient();
         FlagEvaluationDetails<Boolean> result = c.getBooleanDetails("test", false);
 
-        assertEquals(Reason.ERROR.toString(), result.getReason());
+        assertEquals(Reason.ERROR.toString(), result.reason());
         Mockito.verify(logger, never()).error(any(String.class), any(), any());
     }
 
@@ -524,7 +524,7 @@ class FlagEvaluationSpecTest implements HookFixtures {
         api.setProviderAndWait(TestProvider.builder().withExceptionOnFlagEvaluation());
         Client c = api.getClient();
         FlagEvaluationDetails<Boolean> result = c.getBooleanDetails("test", false);
-        assertEquals(Reason.ERROR.toString(), result.getReason());
+        assertEquals(Reason.ERROR.toString(), result.reason());
     }
 
     @Specification(
@@ -536,7 +536,7 @@ class FlagEvaluationSpecTest implements HookFixtures {
         api.setProviderAndWait(TestProvider.builder().allowUnknownFlags().initsToReady());
         Client c = api.getClient();
         FlagEvaluationDetails<Boolean> result = c.getBooleanDetails("test", false);
-        assertNotNull(result.getFlagMetadata());
+        assertNotNull(result.flagMetadata());
     }
 
     @Specification(number = "3.2.2.1", text = "The API MUST have a method for setting the global evaluation context.")

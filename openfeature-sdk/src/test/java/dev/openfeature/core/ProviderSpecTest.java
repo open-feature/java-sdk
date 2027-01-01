@@ -44,19 +44,19 @@ public class ProviderSpecTest {
     @Test
     void flag_value_set() {
         ProviderEvaluation<Integer> int_result = p.getIntegerEvaluation("key", 4, new ImmutableContext());
-        assertNotNull(int_result.getValue());
+        assertNotNull(int_result.value());
 
         ProviderEvaluation<Double> double_result = p.getDoubleEvaluation("key", 0.4, new ImmutableContext());
-        assertNotNull(double_result.getValue());
+        assertNotNull(double_result.value());
 
         ProviderEvaluation<String> string_result = p.getStringEvaluation("key", "works", new ImmutableContext());
-        assertNotNull(string_result.getValue());
+        assertNotNull(string_result.value());
 
         ProviderEvaluation<Boolean> boolean_result = p.getBooleanEvaluation("key", false, new ImmutableContext());
-        assertNotNull(boolean_result.getValue());
+        assertNotNull(boolean_result.value());
 
         ProviderEvaluation<Value> object_result = p.getObjectEvaluation("key", new Value(), new ImmutableContext());
-        assertNotNull(object_result.getValue());
+        assertNotNull(object_result.value());
     }
 
     @Specification(
@@ -66,7 +66,7 @@ public class ProviderSpecTest {
     @Test
     void has_reason() {
         ProviderEvaluation<Boolean> result = p.getBooleanEvaluation("key", false, new ImmutableContext());
-        assertEquals(Reason.DEFAULT.toString(), result.getReason());
+        assertEquals(Reason.DEFAULT.toString(), result.reason());
     }
 
     @Specification(
@@ -76,7 +76,7 @@ public class ProviderSpecTest {
     @Test
     void no_error_code_by_default() {
         ProviderEvaluation<Boolean> result = p.getBooleanEvaluation("key", false, new ImmutableContext());
-        assertNull(result.getErrorCode());
+        assertNull(result.errorCode());
     }
 
     @Specification(
@@ -101,16 +101,16 @@ public class ProviderSpecTest {
     @Test
     void variant_set() {
         ProviderEvaluation<Integer> int_result = p.getIntegerEvaluation("key", 4, new ImmutableContext());
-        assertNotNull(int_result.getReason());
+        assertNotNull(int_result.reason());
 
         ProviderEvaluation<Double> double_result = p.getDoubleEvaluation("key", 0.4, new ImmutableContext());
-        assertNotNull(double_result.getReason());
+        assertNotNull(double_result.reason());
 
         ProviderEvaluation<String> string_result = p.getStringEvaluation("key", "works", new ImmutableContext());
-        assertNotNull(string_result.getReason());
+        assertNotNull(string_result.reason());
 
         ProviderEvaluation<Boolean> boolean_result = p.getBooleanEvaluation("key", false, new ImmutableContext());
-        assertNotNull(boolean_result.getReason());
+        assertNotNull(boolean_result.reason());
     }
 
     @Specification(

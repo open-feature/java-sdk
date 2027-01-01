@@ -56,7 +56,7 @@ class MultiProviderHookExecutorTest {
                 });
 
         assertTrue(called.get());
-        assertEquals("direct", result.getValue());
+        assertEquals("direct", result.value());
     }
 
     @Test
@@ -76,7 +76,7 @@ class MultiProviderHookExecutorTest {
                 });
 
         assertTrue(called.get());
-        assertEquals("direct", result.getValue());
+        assertEquals("direct", result.value());
     }
 
     @Test
@@ -130,7 +130,7 @@ class MultiProviderHookExecutorTest {
                 });
 
         assertTrue(called.get());
-        assertEquals("direct", result.getValue());
+        assertEquals("direct", result.value());
     }
 
     @Test
@@ -152,7 +152,7 @@ class MultiProviderHookExecutorTest {
                 null,
                 (p, ctx) -> ProviderEvaluation.<String>builder().value("ok").build());
 
-        assertEquals("ok", result.getValue());
+        assertEquals("ok", result.value());
     }
 
     @Test
@@ -236,8 +236,8 @@ class MultiProviderHookExecutorTest {
                                 ProviderEvaluation.<String>builder().value("ok").build()));
 
         assertNotNull(captured.get(), "finallyAfter must be called even when before() throws");
-        assertEquals("flag", captured.get().getFlagKey());
-        assertEquals("fallback", captured.get().getValue());
+        assertEquals("flag", captured.get().flagKey());
+        assertEquals("fallback", captured.get().value());
     }
 
     @Test
@@ -301,11 +301,11 @@ class MultiProviderHookExecutorTest {
                         .errorMessage("nope")
                         .build());
 
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, result.getErrorCode());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, result.errorCode());
         assertFalse(afterCalled.get(), "after() must not run for an error-coded evaluation");
         assertInstanceOf(FlagNotFoundError.class, capturedError.get());
-        assertEquals("fallback", capturedDetails.get().getValue());
-        assertEquals(Reason.ERROR.toString(), capturedDetails.get().getReason());
+        assertEquals("fallback", capturedDetails.get().value());
+        assertEquals(Reason.ERROR.toString(), capturedDetails.get().reason());
     }
 
     @Test
@@ -333,9 +333,9 @@ class MultiProviderHookExecutorTest {
                             throw new TypeMismatchError("wrong type");
                         }));
 
-        assertEquals(ErrorCode.TYPE_MISMATCH, capturedDetails.get().getErrorCode());
-        assertEquals("wrong type", capturedDetails.get().getErrorMessage());
-        assertEquals("fallback", capturedDetails.get().getValue());
+        assertEquals(ErrorCode.TYPE_MISMATCH, capturedDetails.get().errorCode());
+        assertEquals("wrong type", capturedDetails.get().errorMessage());
+        assertEquals("fallback", capturedDetails.get().value());
     }
 
     @Test

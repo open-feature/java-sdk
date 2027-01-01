@@ -1,31 +1,27 @@
 package dev.openfeature.api;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 /**
- * Contains information about how the provider resolved a flag, including the
+ * Contains information about how a flag was evaluated, including the
  * resolved value.
+ *
+ * <p>Two instances built by {@link #builder()} are equal if all their values are equal, and have the same hash code
+ * then. An instance of another implementation is never equal to them.
  *
  * @param <T> the type of the flag being evaluated.
  */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class FlagEvaluationDetails<T> implements BaseEvaluation<T> {
+public interface FlagEvaluationDetails<T> extends BaseEvaluation<T> {
 
-    private String flagKey;
-    private T value;
-    private String variant;
-    private String reason;
-    private ErrorCode errorCode;
-    private String errorMessage;
+    /**
+     * The key of the flag.
+     */
+    String flagKey();
 
-    @Builder.Default
-    private ImmutableMetadata flagMetadata = ImmutableMetadata.EMPTY;
+    /**
+     * The metadata of the flag.
+     *
+     * @return the metadata, empty if there is none, never {@code null}
+     */
+    ImmutableMetadata flagMetadata();
 
     /**
      * Generate detail payload from the provider response.
@@ -35,19 +31,85 @@ public class FlagEvaluationDetails<T> implements BaseEvaluation<T> {
      * @param <T>          type of flag being returned
      * @return detail payload
      */
-    public static <T> FlagEvaluationDetails<T> from(ProviderEvaluation<T> providerEval, String flagKey) {
-        var flagMetadata = providerEval.getFlagMetadata();
-        if (flagMetadata == null) {
-            flagMetadata = ImmutableMetadata.EMPTY;
+    static <T> FlagEvaluationDetails<T> from(ProviderEvaluation<T> providerEval, String flagKey) {
+        return FlagEvaluationDetails.<T>builder()
+                .flagKey(flagKey)
+                .value(providerEval.value())
+                .variant(providerEval.variant())
+                .reason(providerEval.reason())
+                .errorCode(providerEval.errorCode())
+                .errorMessage(providerEval.errorMessage())
+                .flagMetadata(providerEval.flagMetadata())
+                .build();
+    }
+
+    /**
+     * Creates a new builder.
+     *
+     * @param <T> the type of the flag being evaluated
+     */
+    static <T> Builder<T> builder() {
+        return new Builder<>();
+    }
+
+    /**
+     * Builder for {@link FlagEvaluationDetails}.
+     *
+     * @param <T> the type of the flag being evaluated
+     */
+    final class Builder<T> {
+        String flagKey;
+        T value;
+        String variant;
+        String reason;
+        ErrorCode errorCode;
+        String errorMessage;
+        ImmutableMetadata flagMetadata;
+
+        private Builder() {}
+
+        public Builder<T> flagKey(String flagKey) {
+            this.flagKey = flagKey;
+            return this;
         }
 
-        return new FlagEvaluationDetails<>(
-                flagKey,
-                providerEval.getValue(),
-                providerEval.getVariant(),
-                providerEval.getReason(),
-                providerEval.getErrorCode(),
-                providerEval.getErrorMessage(),
-                flagMetadata);
+        public Builder<T> value(T value) {
+            this.value = value;
+            return this;
+        }
+
+        public Builder<T> variant(String variant) {
+            this.variant = variant;
+            return this;
+        }
+
+        public Builder<T> reason(String reason) {
+            this.reason = reason;
+            return this;
+        }
+
+        public Builder<T> errorCode(ErrorCode errorCode) {
+            this.errorCode = errorCode;
+            return this;
+        }
+
+        public Builder<T> errorMessage(String errorMessage) {
+            this.errorMessage = errorMessage;
+            return this;
+        }
+
+        public Builder<T> flagMetadata(ImmutableMetadata flagMetadata) {
+            this.flagMetadata = flagMetadata;
+            return this;
+        }
+
+        /**
+         * Builds the instance.
+         *
+         * @return a new {@link FlagEvaluationDetails}
+         */
+        public FlagEvaluationDetails<T> build() {
+            return new DefaultFlagEvaluationDetails<>(this);
+        }
     }
 }

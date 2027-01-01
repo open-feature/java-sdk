@@ -50,7 +50,7 @@ class MultiProviderHooksTest {
 
         ProviderEvaluation<String> evaluation = multiProvider.getStringEvaluation("flag", "default", null);
 
-        assertEquals("ok", evaluation.getValue());
+        assertEquals("ok", evaluation.value());
 
         assertEquals(1, firstHook.beforeCount.get());
         assertEquals(0, firstHook.afterCount.get());
@@ -68,10 +68,10 @@ class MultiProviderHooksTest {
                 provider1.lastEvaluationContext.getValue("hookOwner").asString());
         assertNull(provider1.lastEvaluationContext.getValue("provider2Marker"));
         assertNotNull(firstHook.lastFinallyDetails);
-        assertEquals(ErrorCode.GENERAL, firstHook.lastFinallyDetails.getErrorCode());
-        assertEquals(Reason.ERROR.toString(), firstHook.lastFinallyDetails.getReason());
-        assertEquals("default", firstHook.lastFinallyDetails.getValue());
-        assertEquals("failed", firstHook.lastFinallyDetails.getErrorMessage());
+        assertEquals(ErrorCode.GENERAL, firstHook.lastFinallyDetails.errorCode());
+        assertEquals(Reason.ERROR.toString(), firstHook.lastFinallyDetails.reason());
+        assertEquals("default", firstHook.lastFinallyDetails.value());
+        assertEquals("failed", firstHook.lastFinallyDetails.errorMessage());
 
         assertEquals(
                 "provider2",
@@ -106,7 +106,7 @@ class MultiProviderHooksTest {
                             .hookHints(Map.of("hintKey", "hintValue"))
                             .build());
 
-            assertEquals("ok", evaluation.getValue());
+            assertEquals("ok", evaluation.value());
 
             assertEquals("hintValue", firstHook.lastHints.get("hintKey"));
             assertEquals("hintValue", secondHook.lastHints.get("hintKey"));
@@ -114,10 +114,10 @@ class MultiProviderHooksTest {
             assertEquals("multiProviderHooks", secondHook.lastClientDomain);
 
             assertNotNull(firstHook.lastFinallyDetails);
-            assertEquals(ErrorCode.GENERAL, firstHook.lastFinallyDetails.getErrorCode());
-            assertEquals(Reason.ERROR.toString(), firstHook.lastFinallyDetails.getReason());
-            assertEquals("default", firstHook.lastFinallyDetails.getValue());
-            assertEquals("boom", firstHook.lastFinallyDetails.getErrorMessage());
+            assertEquals(ErrorCode.GENERAL, firstHook.lastFinallyDetails.errorCode());
+            assertEquals(Reason.ERROR.toString(), firstHook.lastFinallyDetails.reason());
+            assertEquals("default", firstHook.lastFinallyDetails.value());
+            assertEquals("boom", firstHook.lastFinallyDetails.errorMessage());
         } finally {
             api.shutdown();
         }

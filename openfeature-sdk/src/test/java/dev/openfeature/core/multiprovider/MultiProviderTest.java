@@ -178,21 +178,21 @@ class MultiProviderTest extends BaseStrategyTest {
         providers.add(inMemoryProvider2);
         MultiProvider multiProvider = new MultiProvider(providers);
         multiProvider.initialize(null);
-        assertEquals(true, multiProvider.getBooleanEvaluation("b1", false, null).getValue());
-        assertEquals(1, multiProvider.getIntegerEvaluation("i1", 0, null).getValue());
-        assertEquals(1.0, multiProvider.getDoubleEvaluation("d1", 0.0, null).getValue());
-        assertEquals("str1", multiProvider.getStringEvaluation("s1", "", null).getValue());
+        assertEquals(true, multiProvider.getBooleanEvaluation("b1", false, null).value());
+        assertEquals(1, multiProvider.getIntegerEvaluation("i1", 0, null).value());
+        assertEquals(1.0, multiProvider.getDoubleEvaluation("d1", 0.0, null).value());
+        assertEquals("str1", multiProvider.getStringEvaluation("s1", "", null).value());
         assertEquals(
                 "v1",
-                multiProvider.getObjectEvaluation("o1", null, null).getValue().asString());
+                multiProvider.getObjectEvaluation("o1", null, null).value().asString());
 
         ProviderEvaluation<String> providerEvaluation = multiProvider.getStringEvaluation("non-existing", "", null);
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, providerEvaluation.getErrorCode());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, providerEvaluation.errorCode());
         assertEquals(
                 "Flag not found in any provider. Provider errors: ["
                         + "old-provider: FLAG_NOT_FOUND (flag non-existing not found), "
                         + "new-provider: FLAG_NOT_FOUND (flag non-existing not found)]",
-                providerEvaluation.getErrorMessage());
+                providerEvaluation.errorMessage());
     }
 
     @SneakyThrows
@@ -231,8 +231,8 @@ class MultiProviderTest extends BaseStrategyTest {
         multiProvider.initialize(null);
         EvaluationContext context = new MutableContext().add("provider", "new-provider");
         assertEquals(
-                false, multiProvider.getBooleanEvaluation("b1", true, context).getValue());
-        assertEquals(true, multiProvider.getBooleanEvaluation("b1", true, null).getValue());
+                false, multiProvider.getBooleanEvaluation("b1", true, context).value());
+        assertEquals(true, multiProvider.getBooleanEvaluation("b1", true, null).value());
     }
 
     @SneakyThrows

@@ -1,7 +1,10 @@
 package dev.openfeature.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.mock;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,16 +12,20 @@ import org.junit.jupiter.api.Test;
 class ProviderEvaluationTest {
 
     @Test
-    @DisplayName("Should have empty constructor")
+    @DisplayName("should build without any value, and have empty metadata then")
     public void empty() {
-        ProviderEvaluation<Integer> details = new ProviderEvaluation<Integer>();
-        assertNotNull(details);
+        ProviderEvaluation<Integer> details =
+                ProviderEvaluation.<Integer>builder().build();
+        assertNull(details.value());
+        assertSame(ImmutableMetadata.EMPTY, details.flagMetadata());
+        assertSame(
+                ImmutableMetadata.EMPTY,
+                ProviderEvaluation.<Integer>builder().flagMetadata(null).build().flagMetadata());
     }
 
     @Test
-    @DisplayName("Should have value, variant, reason, errorCode, errorMessage, metadata constructor")
-    // removeing this constructor is a breaking change!
-    public void sixArgConstructor() {
+    @DisplayName("should carry every value")
+    public void carriesEveryValue() {
 
         Integer value = 100;
         String variant = "1-hundred";
@@ -27,14 +34,35 @@ class ProviderEvaluationTest {
         String errorMessage = "message";
         ImmutableMetadata metadata = ImmutableMetadata.builder().build();
 
-        ProviderEvaluation<Integer> details =
-                new ProviderEvaluation<>(value, variant, reason.toString(), errorCode, errorMessage, metadata);
+        ProviderEvaluation<Integer> details = ProviderEvaluation.<Integer>builder()
+                .value(value)
+                .variant(variant)
+                .reason(reason.toString())
+                .errorCode(errorCode)
+                .errorMessage(errorMessage)
+                .flagMetadata(metadata)
+                .build();
 
-        assertEquals(value, details.getValue());
-        assertEquals(variant, details.getVariant());
-        assertEquals(reason.toString(), details.getReason());
-        assertEquals(errorCode, details.getErrorCode());
-        assertEquals(errorMessage, details.getErrorMessage());
-        assertEquals(metadata, details.getFlagMetadata());
+        assertEquals(value, details.value());
+        assertEquals(variant, details.variant());
+        assertEquals(reason.toString(), details.reason());
+        assertEquals(errorCode, details.errorCode());
+        assertEquals(errorMessage, details.errorMessage());
+        assertEquals(metadata, details.flagMetadata());
+    }
+
+    @Test
+    @DisplayName("should be equal to an instance with the same values only")
+    void equality() {
+        ProviderEvaluation.Builder<String> builder =
+                ProviderEvaluation.<String>builder().value("value").variant("variant");
+        ProviderEvaluation<String> details = builder.build();
+
+        assertEquals(details, details);
+        assertEquals(details, builder.build());
+        assertEquals(details.hashCode(), builder.build().hashCode());
+        assertEquals(details.toString(), builder.build().toString());
+        assertNotEquals(details, builder.reason(Reason.STATIC.toString()).build());
+        assertNotEquals(details, mock(ProviderEvaluation.class));
     }
 }

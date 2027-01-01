@@ -2,7 +2,6 @@ package dev.openfeature.core;
 
 import dev.openfeature.api.Client;
 import dev.openfeature.api.ClientMetadata;
-import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventDetails;
 import dev.openfeature.api.FeatureProvider;
@@ -15,13 +14,11 @@ import dev.openfeature.api.ImmutableStructure;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.api.ProviderState;
-import dev.openfeature.api.Reason;
 import dev.openfeature.api.TrackingEventDetails;
 import dev.openfeature.api.Value;
 import dev.openfeature.api.exceptions.ExceptionUtils;
 import dev.openfeature.api.exceptions.FatalError;
 import dev.openfeature.api.exceptions.GeneralError;
-import dev.openfeature.api.exceptions.OpenFeatureError;
 import dev.openfeature.api.exceptions.ProviderNotReadyError;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
@@ -194,25 +191,15 @@ class OpenFeatureClient implements Client {
                     createProviderEvaluation(type, key, defaultValue, provider, hookSupportData.getEvaluationContext());
 
             details = FlagEvaluationDetails.from(providerEval, key);
-            if (details.getErrorCode() != null) {
-                var error =
-                        ExceptionUtils.instantiateErrorByErrorCode(details.getErrorCode(), details.getErrorMessage());
-                enrichDetailsWithErrorDefaults(defaultValue, details);
+            if (details.errorCode() != null) {
+                var error = ExceptionUtils.instantiateErrorByErrorCode(details.errorCode(), details.errorMessage());
+                details = ErrorDetails.withDefault(details, defaultValue);
                 hookSupport.executeErrorHooks(hookSupportData, error);
             } else {
                 hookSupport.executeAfterHooks(hookSupportData, details);
             }
         } catch (Exception e) {
-            if (details == null) {
-                details = FlagEvaluationDetails.<T>builder().flagKey(key).build();
-            }
-            if (e instanceof OpenFeatureError) {
-                details.setErrorCode(((OpenFeatureError) e).getErrorCode());
-            } else {
-                details.setErrorCode(ErrorCode.GENERAL);
-            }
-            details.setErrorMessage(e.getMessage());
-            enrichDetailsWithErrorDefaults(defaultValue, details);
+            details = ErrorDetails.of(key, details, defaultValue, e);
             if (hookSupportData.getHooks() != null) {
                 hookSupport.executeErrorHooks(hookSupportData, e);
             }
@@ -223,11 +210,6 @@ class OpenFeatureClient implements Client {
         }
 
         return details;
-    }
-
-    private static <T> void enrichDetailsWithErrorDefaults(T defaultValue, FlagEvaluationDetails<T> details) {
-        details.setValue(defaultValue);
-        details.setReason(Reason.ERROR.toString());
     }
 
     private static void validateTrackingEventName(String str) {
@@ -296,18 +278,18 @@ class OpenFeatureClient implements Client {
 
     @Override
     public Boolean getBooleanValue(String key, Boolean defaultValue) {
-        return getBooleanDetails(key, defaultValue).getValue();
+        return getBooleanDetails(key, defaultValue).value();
     }
 
     @Override
     public Boolean getBooleanValue(String key, Boolean defaultValue, EvaluationContext ctx) {
-        return getBooleanDetails(key, defaultValue, ctx).getValue();
+        return getBooleanDetails(key, defaultValue, ctx).value();
     }
 
     @Override
     public Boolean getBooleanValue(
             String key, Boolean defaultValue, EvaluationContext ctx, FlagEvaluationOptions options) {
-        return getBooleanDetails(key, defaultValue, ctx, options).getValue();
+        return getBooleanDetails(key, defaultValue, ctx, options).value();
     }
 
     @Override
@@ -328,18 +310,18 @@ class OpenFeatureClient implements Client {
 
     @Override
     public String getStringValue(String key, String defaultValue) {
-        return getStringDetails(key, defaultValue).getValue();
+        return getStringDetails(key, defaultValue).value();
     }
 
     @Override
     public String getStringValue(String key, String defaultValue, EvaluationContext ctx) {
-        return getStringDetails(key, defaultValue, ctx).getValue();
+        return getStringDetails(key, defaultValue, ctx).value();
     }
 
     @Override
     public String getStringValue(
             String key, String defaultValue, EvaluationContext ctx, FlagEvaluationOptions options) {
-        return getStringDetails(key, defaultValue, ctx, options).getValue();
+        return getStringDetails(key, defaultValue, ctx, options).value();
     }
 
     @Override
@@ -360,18 +342,18 @@ class OpenFeatureClient implements Client {
 
     @Override
     public Integer getIntegerValue(String key, Integer defaultValue) {
-        return getIntegerDetails(key, defaultValue).getValue();
+        return getIntegerDetails(key, defaultValue).value();
     }
 
     @Override
     public Integer getIntegerValue(String key, Integer defaultValue, EvaluationContext ctx) {
-        return getIntegerDetails(key, defaultValue, ctx).getValue();
+        return getIntegerDetails(key, defaultValue, ctx).value();
     }
 
     @Override
     public Integer getIntegerValue(
             String key, Integer defaultValue, EvaluationContext ctx, FlagEvaluationOptions options) {
-        return getIntegerDetails(key, defaultValue, ctx, options).getValue();
+        return getIntegerDetails(key, defaultValue, ctx, options).value();
     }
 
     @Override
@@ -392,17 +374,17 @@ class OpenFeatureClient implements Client {
 
     @Override
     public Long getLongValue(String key, Long defaultValue) {
-        return getLongDetails(key, defaultValue).getValue();
+        return getLongDetails(key, defaultValue).value();
     }
 
     @Override
     public Long getLongValue(String key, Long defaultValue, EvaluationContext ctx) {
-        return getLongDetails(key, defaultValue, ctx).getValue();
+        return getLongDetails(key, defaultValue, ctx).value();
     }
 
     @Override
     public Long getLongValue(String key, Long defaultValue, EvaluationContext ctx, FlagEvaluationOptions options) {
-        return getLongDetails(key, defaultValue, ctx, options).getValue();
+        return getLongDetails(key, defaultValue, ctx, options).value();
     }
 
     @Override
@@ -435,7 +417,7 @@ class OpenFeatureClient implements Client {
     public Double getDoubleValue(
             String key, Double defaultValue, EvaluationContext ctx, FlagEvaluationOptions options) {
         return this.evaluateFlag(FlagValueType.DOUBLE, key, defaultValue, ctx, options)
-                .getValue();
+                .value();
     }
 
     @Override
@@ -456,17 +438,17 @@ class OpenFeatureClient implements Client {
 
     @Override
     public Value getObjectValue(String key, Value defaultValue) {
-        return getObjectDetails(key, defaultValue).getValue();
+        return getObjectDetails(key, defaultValue).value();
     }
 
     @Override
     public Value getObjectValue(String key, Value defaultValue, EvaluationContext ctx) {
-        return getObjectDetails(key, defaultValue, ctx).getValue();
+        return getObjectDetails(key, defaultValue, ctx).value();
     }
 
     @Override
     public Value getObjectValue(String key, Value defaultValue, EvaluationContext ctx, FlagEvaluationOptions options) {
-        return getObjectDetails(key, defaultValue, ctx, options).getValue();
+        return getObjectDetails(key, defaultValue, ctx, options).value();
     }
 
     @Override

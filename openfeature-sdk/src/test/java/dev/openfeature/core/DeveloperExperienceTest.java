@@ -105,10 +105,10 @@ class DeveloperExperienceTest implements HookFixtures {
         api.setProviderAndWait(TestProvider.builder().withExceptionOnFlagEvaluation());
         Client client = api.getClient();
         FlagEvaluationDetails<Boolean> retval = client.getBooleanDetails(flagKey, false);
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, retval.getErrorCode());
-        assertEquals(TestConstants.BROKEN_MESSAGE, retval.getErrorMessage());
-        assertEquals(Reason.ERROR.toString(), retval.getReason());
-        assertFalse(retval.getValue());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, retval.errorCode());
+        assertEquals(TestConstants.BROKEN_MESSAGE, retval.errorMessage());
+        assertEquals(Reason.ERROR.toString(), retval.reason());
+        assertFalse(retval.value());
     }
 
     @Test

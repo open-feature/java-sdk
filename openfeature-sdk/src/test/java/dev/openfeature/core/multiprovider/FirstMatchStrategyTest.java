@@ -29,8 +29,8 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
         assertNotNull(result);
-        assertEquals("success", result.getValue());
-        assertNull(result.getErrorCode());
+        assertEquals("success", result.value());
+        assertNull(result.errorCode());
     }
 
     @Test
@@ -43,7 +43,7 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
                 DEFAULT_STRING,
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
-        assertEquals(ErrorCode.PARSE_ERROR, result.getErrorCode());
+        assertEquals(ErrorCode.PARSE_ERROR, result.errorCode());
     }
 
     @Test
@@ -58,8 +58,8 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
         assertNotNull(result);
-        assertEquals("first-success", result.getValue());
-        assertNull(result.getErrorCode());
+        assertEquals("first-success", result.value());
+        assertNull(result.errorCode());
     }
 
     @Test
@@ -74,11 +74,11 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, result.getErrorCode());
-        assertTrue(result.getErrorMessage().contains("Flag not found in any provider"));
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, result.errorCode());
+        assertTrue(result.errorMessage().contains("Flag not found in any provider"));
 
         MultiProviderEvaluation<String> multiResult = assertInstanceOf(MultiProviderEvaluation.class, result);
-        List<ProviderError> errors = multiResult.getProviderErrors();
+        List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(3, errors.size());
         assertEquals("provider1", errors.get(0).getProviderName());
@@ -101,7 +101,7 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
         assertNotNull(result);
-        assertEquals(ErrorCode.PARSE_ERROR, result.getErrorCode());
+        assertEquals(ErrorCode.PARSE_ERROR, result.errorCode());
     }
 
     @Test
@@ -117,10 +117,10 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
-        assertEquals(ErrorCode.FLAG_NOT_FOUND, result.getErrorCode());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, result.errorCode());
 
         MultiProviderEvaluation<String> multiResult = assertInstanceOf(MultiProviderEvaluation.class, result);
-        List<ProviderError> errors = multiResult.getProviderErrors();
+        List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(3, errors.size());
 
@@ -146,7 +146,7 @@ class FirstMatchStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
-        String message = result.getErrorMessage();
+        String message = result.errorMessage();
         assertTrue(message.contains("provider1"));
         assertTrue(message.contains("provider2"));
         assertTrue(message.contains("provider3"));

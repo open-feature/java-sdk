@@ -627,13 +627,13 @@ class HookSpecTest implements HookFixtures {
         FlagEvaluationDetails<Boolean> evaluationDetails = captor.getValue();
         assertThat(evaluationDetails).isNotNull();
 
-        assertThat(evaluationDetails.getErrorCode()).isEqualTo(ErrorCode.GENERAL);
-        assertThat(evaluationDetails.getReason()).isEqualTo("ERROR");
-        assertThat(evaluationDetails.getVariant()).isEqualTo("Passed in default");
-        assertThat(evaluationDetails.getFlagKey()).isEqualTo(flagKey);
-        assertThat(evaluationDetails.getFlagMetadata())
+        assertThat(evaluationDetails.errorCode()).isEqualTo(ErrorCode.GENERAL);
+        assertThat(evaluationDetails.reason()).isEqualTo("ERROR");
+        assertThat(evaluationDetails.variant()).isEqualTo("Passed in default");
+        assertThat(evaluationDetails.flagKey()).isEqualTo(flagKey);
+        assertThat(evaluationDetails.flagMetadata())
                 .isEqualTo(ImmutableMetadata.builder().build());
-        assertThat(evaluationDetails.getValue()).isTrue();
+        assertThat(evaluationDetails.value()).isTrue();
     }
 
     @Test
@@ -671,13 +671,13 @@ class HookSpecTest implements HookFixtures {
 
         FlagEvaluationDetails<Boolean> evaluationDetails = captor.getValue();
         assertThat(evaluationDetails).isNotNull();
-        assertThat(evaluationDetails.getErrorCode()).isNull();
-        assertThat(evaluationDetails.getReason()).isEqualTo(Reason.STATIC.name());
-        assertThat(evaluationDetails.getVariant()).isEqualTo("Passed in default");
-        assertThat(evaluationDetails.getFlagKey()).isEqualTo(flagKey);
-        assertThat(evaluationDetails.getFlagMetadata())
+        assertThat(evaluationDetails.errorCode()).isNull();
+        assertThat(evaluationDetails.reason()).isEqualTo(Reason.STATIC.name());
+        assertThat(evaluationDetails.variant()).isEqualTo("Passed in default");
+        assertThat(evaluationDetails.flagKey()).isEqualTo(flagKey);
+        assertThat(evaluationDetails.flagMetadata())
                 .isEqualTo(ImmutableMetadata.builder().build());
-        assertThat(evaluationDetails.getValue()).isTrue();
+        assertThat(evaluationDetails.value()).isTrue();
     }
 
     @Test

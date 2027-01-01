@@ -70,25 +70,25 @@ class LongDefaultDelegationTest {
         void convertsIntegerValuedDoubleToLong() {
             var provider = new StubDoubleProvider(42.0);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getValue()).isEqualTo(42L);
-            assertThat(result.getReason()).isEqualTo(Reason.STATIC.name());
-            assertThat(result.getErrorCode()).isNull();
+            assertThat(result.value()).isEqualTo(42L);
+            assertThat(result.reason()).isEqualTo(Reason.STATIC.name());
+            assertThat(result.errorCode()).isNull();
         }
 
         @Test
         void convertsZero() {
             var provider = new StubDoubleProvider(0.0);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getValue()).isEqualTo(0L);
-            assertThat(result.getErrorCode()).isNull();
+            assertThat(result.value()).isEqualTo(0L);
+            assertThat(result.errorCode()).isNull();
         }
 
         @Test
         void convertsNegativeZeroToZeroLong() {
             var provider = new StubDoubleProvider(-0.0);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getValue()).isEqualTo(0L);
-            assertThat(result.getErrorCode()).isNull();
+            assertThat(result.value()).isEqualTo(0L);
+            assertThat(result.errorCode()).isNull();
         }
 
         @Test
@@ -97,8 +97,8 @@ class LongDefaultDelegationTest {
             long maxSafe = 9_007_199_254_740_991L;
             var provider = new StubDoubleProvider((double) maxSafe);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getValue()).isEqualTo(maxSafe);
-            assertThat(result.getErrorCode()).isNull();
+            assertThat(result.value()).isEqualTo(maxSafe);
+            assertThat(result.errorCode()).isNull();
         }
 
         @Test
@@ -106,8 +106,8 @@ class LongDefaultDelegationTest {
             long minSafe = -9_007_199_254_740_991L;
             var provider = new StubDoubleProvider((double) minSafe);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getValue()).isEqualTo(minSafe);
-            assertThat(result.getErrorCode()).isNull();
+            assertThat(result.value()).isEqualTo(minSafe);
+            assertThat(result.errorCode()).isNull();
         }
 
         @Test
@@ -148,9 +148,9 @@ class LongDefaultDelegationTest {
             };
             var result = provider.getLongEvaluation("k", 99L, new ImmutableContext());
             // null double should fall back to the user's Long default
-            assertThat(result.getValue()).isEqualTo(99L);
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.FLAG_NOT_FOUND);
-            assertThat(result.getErrorMessage()).isEqualTo("nope");
+            assertThat(result.value()).isEqualTo(99L);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.FLAG_NOT_FOUND);
+            assertThat(result.errorMessage()).isEqualTo("nope");
         }
 
         @Test
@@ -177,32 +177,32 @@ class LongDefaultDelegationTest {
             // 2^53 ; representable as double, but outside the JS-safe-integer range
             var provider = new StubDoubleProvider(9_007_199_254_740_992.0);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
-            assertThat(result.getReason()).isEqualTo(Reason.ERROR.toString());
-            assertThat(result.getValue()).isEqualTo(0L);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.reason()).isEqualTo(Reason.ERROR.toString());
+            assertThat(result.value()).isEqualTo(0L);
         }
 
         @Test
         void returnsTypeMismatchAboveTwoToTheFiftyThree() {
             var provider = new StubDoubleProvider(1e16);
             var result = provider.getLongEvaluation("k", 7L, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
-            assertThat(result.getValue()).isEqualTo(7L);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.value()).isEqualTo(7L);
         }
 
         @Test
         void returnsTypeMismatchBelowNegativeTwoToTheFiftyThree() {
             var provider = new StubDoubleProvider(-9_007_199_254_740_992.0);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
         }
 
         @Test
         void returnsTypeMismatchWhenLongDefaultExceedsSafeRange() {
             var provider = new StubDoubleProvider(0.0);
             var result = provider.getLongEvaluation("k", Long.MAX_VALUE, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
-            assertThat(result.getValue()).isEqualTo(Long.MAX_VALUE);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.value()).isEqualTo(Long.MAX_VALUE);
             // provider was never called, so no default captured
             assertThat(provider.capturedDefaults).isEmpty();
         }
@@ -211,7 +211,7 @@ class LongDefaultDelegationTest {
         void returnsTypeMismatchWhenNegativeLongDefaultExceedsSafeRange() {
             var provider = new StubDoubleProvider(0.0);
             var result = provider.getLongEvaluation("k", Long.MIN_VALUE, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
         }
     }
 
@@ -223,29 +223,29 @@ class LongDefaultDelegationTest {
         void returnsTypeMismatchOnFractional() {
             var provider = new StubDoubleProvider(1.5);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
-            assertThat(result.getValue()).isEqualTo(0L);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.value()).isEqualTo(0L);
         }
 
         @Test
         void returnsTypeMismatchOnNaN() {
             var provider = new StubDoubleProvider(Double.NaN);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
         }
 
         @Test
         void returnsTypeMismatchOnPositiveInfinity() {
             var provider = new StubDoubleProvider(Double.POSITIVE_INFINITY);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
         }
 
         @Test
         void returnsTypeMismatchOnNegativeInfinity() {
             var provider = new StubDoubleProvider(Double.NEGATIVE_INFINITY);
             var result = provider.getLongEvaluation("k", 0L, new ImmutableContext());
-            assertThat(result.getErrorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
+            assertThat(result.errorCode()).isEqualTo(ErrorCode.TYPE_MISMATCH);
         }
     }
 }

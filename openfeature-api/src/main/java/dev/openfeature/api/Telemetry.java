@@ -46,21 +46,21 @@ public class Telemetry {
                 .attribute(TELEMETRY_KEY, hookContext.getFlagKey())
                 .attribute(TELEMETRY_PROVIDER, hookContext.getProviderMetadata().getName());
 
-        if (evaluationDetails.getReason() != null) {
+        if (evaluationDetails.reason() != null) {
             evaluationEventBuilder.attribute(
-                    TELEMETRY_REASON, evaluationDetails.getReason().toLowerCase());
+                    TELEMETRY_REASON, evaluationDetails.reason().toLowerCase());
         } else {
             evaluationEventBuilder.attribute(
                     TELEMETRY_REASON, Reason.UNKNOWN.name().toLowerCase());
         }
 
-        if (evaluationDetails.getVariant() != null) {
-            evaluationEventBuilder.attribute(TELEMETRY_VARIANT, evaluationDetails.getVariant());
+        if (evaluationDetails.variant() != null) {
+            evaluationEventBuilder.attribute(TELEMETRY_VARIANT, evaluationDetails.variant());
         } else {
-            evaluationEventBuilder.attribute(TELEMETRY_VALUE, evaluationDetails.getValue());
+            evaluationEventBuilder.attribute(TELEMETRY_VALUE, evaluationDetails.value());
         }
 
-        String contextId = evaluationDetails.getFlagMetadata().getString(TELEMETRY_FLAG_META_CONTEXT_ID);
+        String contextId = evaluationDetails.flagMetadata().getString(TELEMETRY_FLAG_META_CONTEXT_ID);
         if (contextId != null) {
             evaluationEventBuilder.attribute(TELEMETRY_CONTEXT_ID, contextId);
         } else {
@@ -68,25 +68,25 @@ public class Telemetry {
                     TELEMETRY_CONTEXT_ID, hookContext.getCtx().getTargetingKey());
         }
 
-        String setID = evaluationDetails.getFlagMetadata().getString(TELEMETRY_FLAG_META_FLAG_SET_ID);
+        String setID = evaluationDetails.flagMetadata().getString(TELEMETRY_FLAG_META_FLAG_SET_ID);
         if (setID != null) {
             evaluationEventBuilder.attribute(TELEMETRY_FLAG_SET_ID, setID);
         }
 
-        String version = evaluationDetails.getFlagMetadata().getString(TELEMETRY_FLAG_META_VERSION);
+        String version = evaluationDetails.flagMetadata().getString(TELEMETRY_FLAG_META_VERSION);
         if (version != null) {
             evaluationEventBuilder.attribute(TELEMETRY_VERSION, version);
         }
 
-        if (Reason.ERROR.name().equals(evaluationDetails.getReason())) {
-            if (evaluationDetails.getErrorCode() != null) {
-                evaluationEventBuilder.attribute(TELEMETRY_ERROR_CODE, evaluationDetails.getErrorCode());
+        if (Reason.ERROR.name().equals(evaluationDetails.reason())) {
+            if (evaluationDetails.errorCode() != null) {
+                evaluationEventBuilder.attribute(TELEMETRY_ERROR_CODE, evaluationDetails.errorCode());
             } else {
                 evaluationEventBuilder.attribute(TELEMETRY_ERROR_CODE, ErrorCode.GENERAL);
             }
 
-            if (evaluationDetails.getErrorMessage() != null) {
-                evaluationEventBuilder.attribute(TELEMETRY_ERROR_MSG, evaluationDetails.getErrorMessage());
+            if (evaluationDetails.errorMessage() != null) {
+                evaluationEventBuilder.attribute(TELEMETRY_ERROR_MSG, evaluationDetails.errorMessage());
             }
         }
 

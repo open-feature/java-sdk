@@ -35,12 +35,12 @@ public class FirstSuccessfulStrategy implements Strategy {
             String providerName = provider.getMetadata().getName();
             try {
                 ProviderEvaluation<T> res = providerFunction.apply(provider);
-                if (res.getErrorCode() == null) {
+                if (res.errorCode() == null) {
                     // First successful result (no error code)
                     return res;
                 }
                 // Record error-coded result
-                collectedErrors.add(ProviderError.fromResult(providerName, res.getErrorCode(), res.getErrorMessage()));
+                collectedErrors.add(ProviderError.fromResult(providerName, res.errorCode(), res.errorMessage()));
             } catch (Exception e) {
                 // Record thrown exception
                 collectedErrors.add(ProviderError.fromException(providerName, e));

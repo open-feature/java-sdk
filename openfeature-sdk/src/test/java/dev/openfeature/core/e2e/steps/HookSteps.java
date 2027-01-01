@@ -61,15 +61,15 @@ public class HookSteps {
                 Object expected = Utils.convert(line.get("value"), line.get("data_type"));
                 Object actual;
                 if ("flag_key".equals(key)) {
-                    actual = evaluationDetails.getFlagKey();
+                    actual = evaluationDetails.flagKey();
                 } else if ("value".equals(key)) {
-                    actual = evaluationDetails.getValue();
+                    actual = evaluationDetails.value();
                 } else if ("variant".equals(key)) {
-                    actual = evaluationDetails.getVariant();
+                    actual = evaluationDetails.variant();
                 } else if ("reason".equals(key)) {
-                    actual = evaluationDetails.getReason();
+                    actual = evaluationDetails.reason();
                 } else if ("error_code".equals(key)) {
-                    actual = evaluationDetails.getErrorCode();
+                    actual = evaluationDetails.errorCode();
                     if (actual != null) {
                         actual = actual.toString();
                     }

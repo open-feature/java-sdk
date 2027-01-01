@@ -44,7 +44,7 @@ public class FirstMatchStrategy implements Strategy {
             String providerName = provider.getMetadata().getName();
             try {
                 ProviderEvaluation<T> res = providerFunction.apply(provider);
-                ErrorCode errorCode = res.getErrorCode();
+                ErrorCode errorCode = res.errorCode();
                 if (errorCode == null) {
                     // Successful evaluation
                     return res;
@@ -54,7 +54,7 @@ public class FirstMatchStrategy implements Strategy {
                     return res;
                 }
                 // FLAG_NOT_FOUND: record and skip to next provider
-                collectedErrors.add(ProviderError.fromResult(providerName, FLAG_NOT_FOUND, res.getErrorMessage()));
+                collectedErrors.add(ProviderError.fromResult(providerName, FLAG_NOT_FOUND, res.errorMessage()));
             } catch (FlagNotFoundError e) {
                 // Treat thrown FlagNotFoundError like a FLAG_NOT_FOUND result
                 collectedErrors.add(ProviderError.fromException(providerName, e));

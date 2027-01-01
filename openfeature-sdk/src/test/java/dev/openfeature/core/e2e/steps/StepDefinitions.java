@@ -146,9 +146,9 @@ public class StepDefinitions {
             "the resolved boolean details value should be {string}, the variant should be {string}, and the reason should be {string}")
     public void the_resolved_boolean_value_should_be_the_variant_should_be_and_the_reason_should_be(
             String expectedValue, String expectedVariant, String expectedReason) {
-        assertEquals(Boolean.valueOf(expectedValue), booleanFlagDetails.getValue());
-        assertEquals(expectedVariant, booleanFlagDetails.getVariant());
-        assertEquals(expectedReason, booleanFlagDetails.getReason());
+        assertEquals(Boolean.valueOf(expectedValue), booleanFlagDetails.value());
+        assertEquals(expectedVariant, booleanFlagDetails.variant());
+        assertEquals(expectedReason, booleanFlagDetails.reason());
     }
 
     // string details
@@ -162,9 +162,9 @@ public class StepDefinitions {
             "the resolved string details value should be {string}, the variant should be {string}, and the reason should be {string}")
     public void the_resolved_string_value_should_be_the_variant_should_be_and_the_reason_should_be(
             String expectedValue, String expectedVariant, String expectedReason) {
-        assertEquals(expectedValue, this.stringFlagDetails.getValue());
-        assertEquals(expectedVariant, this.stringFlagDetails.getVariant());
-        assertEquals(expectedReason, this.stringFlagDetails.getReason());
+        assertEquals(expectedValue, this.stringFlagDetails.value());
+        assertEquals(expectedVariant, this.stringFlagDetails.variant());
+        assertEquals(expectedReason, this.stringFlagDetails.reason());
     }
 
     // integer details
@@ -177,9 +177,9 @@ public class StepDefinitions {
             "the resolved integer details value should be {int}, the variant should be {string}, and the reason should be {string}")
     public void the_resolved_integer_value_should_be_the_variant_should_be_and_the_reason_should_be(
             int expectedValue, String expectedVariant, String expectedReason) {
-        assertEquals(expectedValue, this.intFlagDetails.getValue());
-        assertEquals(expectedVariant, this.intFlagDetails.getVariant());
-        assertEquals(expectedReason, this.intFlagDetails.getReason());
+        assertEquals(expectedValue, this.intFlagDetails.value());
+        assertEquals(expectedVariant, this.intFlagDetails.variant());
+        assertEquals(expectedReason, this.intFlagDetails.reason());
     }
 
     // float/double details
@@ -192,9 +192,9 @@ public class StepDefinitions {
             "the resolved float details value should be {double}, the variant should be {string}, and the reason should be {string}")
     public void the_resolved_float_value_should_be_the_variant_should_be_and_the_reason_should_be(
             double expectedValue, String expectedVariant, String expectedReason) {
-        assertEquals(expectedValue, this.doubleFlagDetails.getValue());
-        assertEquals(expectedVariant, this.doubleFlagDetails.getVariant());
-        assertEquals(expectedReason, this.doubleFlagDetails.getReason());
+        assertEquals(expectedValue, this.doubleFlagDetails.value());
+        assertEquals(expectedVariant, this.doubleFlagDetails.variant());
+        assertEquals(expectedReason, this.doubleFlagDetails.reason());
     }
 
     // object details
@@ -212,7 +212,7 @@ public class StepDefinitions {
             String boolValue,
             String stringValue,
             int numberValue) {
-        Structure structure = this.objectFlagDetails.getValue().asStructure();
+        Structure structure = this.objectFlagDetails.value().asStructure();
 
         assertEquals(
                 Boolean.valueOf(boolValue), structure.asMap().get(boolField).asBoolean());
@@ -222,8 +222,8 @@ public class StepDefinitions {
 
     @Then("the variant should be {string}, and the reason should be {string}")
     public void the_variant_should_be_and_the_reason_should_be(String expectedVariant, String expectedReason) {
-        assertEquals(expectedVariant, this.objectFlagDetails.getVariant());
-        assertEquals(expectedReason, this.objectFlagDetails.getReason());
+        assertEquals(expectedVariant, this.objectFlagDetails.variant());
+        assertEquals(expectedReason, this.objectFlagDetails.reason());
     }
 
     /*
@@ -283,13 +283,13 @@ public class StepDefinitions {
 
     @Then("the default string value should be returned")
     public void then_the_default_string_value_should_be_returned() {
-        assertEquals(notFoundDefaultValue, notFoundDetails.getValue());
+        assertEquals(notFoundDefaultValue, notFoundDetails.value());
     }
 
     @Then("the reason should indicate an error and the error code should indicate a missing flag with {string}")
     public void the_reason_should_indicate_an_error_and_the_error_code_should_be_flag_not_found(String errorCode) {
-        assertEquals(Reason.ERROR.toString(), notFoundDetails.getReason());
-        assertEquals(errorCode, notFoundDetails.getErrorCode().name());
+        assertEquals(Reason.ERROR.toString(), notFoundDetails.reason());
+        assertEquals(errorCode, notFoundDetails.errorCode().name());
     }
 
     // type mismatch
@@ -303,13 +303,13 @@ public class StepDefinitions {
 
     @Then("the default integer value should be returned")
     public void then_the_default_integer_value_should_be_returned() {
-        assertEquals(typeErrorDefaultValue, typeErrorDetails.getValue());
+        assertEquals(typeErrorDefaultValue, typeErrorDetails.value());
     }
 
     @Then("the reason should indicate an error and the error code should indicate a type mismatch with {string}")
     public void the_reason_should_indicate_an_error_and_the_error_code_should_be_type_mismatch(String errorCode) {
-        assertEquals(Reason.ERROR.toString(), typeErrorDetails.getReason());
-        assertEquals(errorCode, typeErrorDetails.getErrorCode().name());
+        assertEquals(Reason.ERROR.toString(), typeErrorDetails.reason());
+        assertEquals(errorCode, typeErrorDetails.errorCode().name());
     }
 
     @SuppressWarnings("java:S2925")

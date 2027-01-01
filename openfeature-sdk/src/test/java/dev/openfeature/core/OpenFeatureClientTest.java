@@ -60,7 +60,7 @@ class OpenFeatureClientTest implements HookFixtures {
         client.addHooks(mockBooleanHook(), mockStringHook());
         FlagEvaluationDetails<Boolean> actual = client.getBooleanDetails("feature key", Boolean.TRUE);
 
-        assertThat(actual.getValue()).isTrue();
+        assertThat(actual.value()).isTrue();
         // I dislike this, but given the mocking tools available, there's no way that I know of to say "no errors were
         // logged"
         Mockito.verify(logger, never()).error(any());
@@ -105,7 +105,7 @@ class OpenFeatureClientTest implements HookFixtures {
                 () -> api.setProviderAndWait(
                         "shouldNotCallEvaluationMethodsWhenProviderIsInFatalErrorState", provider));
         FlagEvaluationDetails<Boolean> details = client.getBooleanDetails("key", true);
-        assertThat(details.getErrorCode()).isEqualTo(ErrorCode.PROVIDER_FATAL);
+        assertThat(details.errorCode()).isEqualTo(ErrorCode.PROVIDER_FATAL);
     }
 
     @Test
@@ -118,7 +118,7 @@ class OpenFeatureClientTest implements HookFixtures {
         Client client = api.getClient("shouldNotCallEvaluationMethodsWhenProviderIsInNotReadyState");
         FlagEvaluationDetails<Boolean> details = client.getBooleanDetails("key", true);
 
-        assertThat(details.getErrorCode()).isEqualTo(ErrorCode.PROVIDER_NOT_READY);
+        assertThat(details.errorCode()).isEqualTo(ErrorCode.PROVIDER_NOT_READY);
         awaitable.wakeup();
     }
 

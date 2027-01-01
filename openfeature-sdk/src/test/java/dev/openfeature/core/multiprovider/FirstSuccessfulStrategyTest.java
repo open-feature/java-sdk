@@ -27,8 +27,8 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
         assertNotNull(result);
-        assertEquals("success", result.getValue());
-        assertNull(result.getErrorCode());
+        assertEquals("success", result.value());
+        assertNull(result.errorCode());
         // Successful results should NOT be MultiProviderEvaluation
         assertTrue(!(result instanceof MultiProviderEvaluation));
     }
@@ -45,12 +45,12 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
-        assertEquals(ErrorCode.GENERAL, result.getErrorCode());
-        assertNotNull(result.getErrorMessage());
-        assertTrue(result.getErrorMessage().contains("No provider successfully responded"));
+        assertEquals(ErrorCode.GENERAL, result.errorCode());
+        assertNotNull(result.errorMessage());
+        assertTrue(result.errorMessage().contains("No provider successfully responded"));
 
         MultiProviderEvaluation<String> multiResult = assertInstanceOf(MultiProviderEvaluation.class, result);
-        List<ProviderError> errors = multiResult.getProviderErrors();
+        List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(3, errors.size());
 
@@ -80,11 +80,11 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
-        assertEquals(ErrorCode.GENERAL, result.getErrorCode());
-        assertTrue(result.getErrorMessage().contains("No provider successfully responded"));
+        assertEquals(ErrorCode.GENERAL, result.errorCode());
+        assertTrue(result.errorMessage().contains("No provider successfully responded"));
 
         MultiProviderEvaluation<String> multiResult = assertInstanceOf(MultiProviderEvaluation.class, result);
-        List<ProviderError> errors = multiResult.getProviderErrors();
+        List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(3, errors.size());
         assertEquals(ErrorCode.INVALID_CONTEXT, errors.get(0).getErrorCode());
@@ -105,10 +105,10 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
-        assertEquals(ErrorCode.GENERAL, result.getErrorCode());
+        assertEquals(ErrorCode.GENERAL, result.errorCode());
 
         MultiProviderEvaluation<String> multiResult = assertInstanceOf(MultiProviderEvaluation.class, result);
-        List<ProviderError> errors = multiResult.getProviderErrors();
+        List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(3, errors.size());
 
@@ -143,12 +143,12 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
-        assertEquals(ErrorCode.GENERAL, result.getErrorCode());
-        assertTrue(result.getErrorMessage().contains("No provider successfully responded"));
+        assertEquals(ErrorCode.GENERAL, result.errorCode());
+        assertTrue(result.errorMessage().contains("No provider successfully responded"));
 
         // InMemoryProvider throws FlagNotFoundError, which should be captured
         MultiProviderEvaluation<String> multiResult = assertInstanceOf(MultiProviderEvaluation.class, result);
-        List<ProviderError> errors = multiResult.getProviderErrors();
+        List<ProviderError> errors = multiResult.providerErrors();
         assertNotNull(errors);
         assertEquals(2, errors.size());
         assertEquals("old-provider", errors.get(0).getProviderName());
@@ -169,8 +169,8 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
         assertNotNull(result);
-        assertEquals("finally-success", result.getValue());
-        assertNull(result.getErrorCode());
+        assertEquals("finally-success", result.value());
+        assertNull(result.errorCode());
         assertTrue(!(result instanceof MultiProviderEvaluation));
     }
 
@@ -187,7 +187,7 @@ class FirstSuccessfulStrategyTest extends BaseStrategyTest {
                 null,
                 p -> p.getStringEvaluation(FLAG_KEY, DEFAULT_STRING, null));
 
-        String message = result.getErrorMessage();
+        String message = result.errorMessage();
         assertTrue(message.contains("provider1"));
         assertTrue(message.contains("PARSE_ERROR"));
         assertTrue(message.contains("provider2"));

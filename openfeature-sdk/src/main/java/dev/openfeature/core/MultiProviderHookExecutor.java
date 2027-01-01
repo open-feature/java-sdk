@@ -1,16 +1,13 @@
 package dev.openfeature.core;
 
 import dev.openfeature.api.ClientMetadata;
-import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagValueType;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.ProviderEvaluation;
-import dev.openfeature.api.Reason;
 import dev.openfeature.api.exceptions.ExceptionUtils;
-import dev.openfeature.api.exceptions.OpenFeatureError;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -69,36 +66,22 @@ public final class MultiProviderHookExecutor {
             hookSupport.executeBeforeHooks(data);
             ProviderEvaluation<T> providerEvaluation = providerFunction.apply(provider, data.getEvaluationContext());
             details = FlagEvaluationDetails.from(providerEvaluation, key);
-            if (details.getErrorCode() != null) {
+            if (details.errorCode() != null) {
                 Exception error =
-                        ExceptionUtils.instantiateErrorByErrorCode(details.getErrorCode(), details.getErrorMessage());
-                enrichDetailsWithErrorDefaults(defaultValue, details);
+                        ExceptionUtils.instantiateErrorByErrorCode(details.errorCode(), details.errorMessage());
+                details = ErrorDetails.withDefault(details, defaultValue);
                 hookSupport.executeErrorHooks(data, error);
             } else {
                 hookSupport.executeAfterHooks(data, details);
             }
             return providerEvaluation;
         } catch (Exception e) {
-            if (details == null) {
-                details = FlagEvaluationDetails.<T>builder().flagKey(key).build();
-            }
-            if (e instanceof OpenFeatureError) {
-                details.setErrorCode(((OpenFeatureError) e).getErrorCode());
-            } else {
-                details.setErrorCode(ErrorCode.GENERAL);
-            }
-            details.setErrorMessage(e.getMessage());
-            enrichDetailsWithErrorDefaults(defaultValue, details);
+            details = ErrorDetails.of(key, details, defaultValue, e);
             hookSupport.executeErrorHooks(data, e);
             throw e;
         } finally {
             // details is always set by now: from the evaluation on success, or the catch on failure
             hookSupport.executeAfterAllHooks(data, details);
         }
-    }
-
-    private static <T> void enrichDetailsWithErrorDefaults(T defaultValue, FlagEvaluationDetails<T> details) {
-        details.setValue(defaultValue);
-        details.setReason(Reason.ERROR.toString());
     }
 }

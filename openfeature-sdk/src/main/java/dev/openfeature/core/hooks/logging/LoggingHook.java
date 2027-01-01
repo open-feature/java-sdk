@@ -64,9 +64,9 @@ public class LoggingHook implements Hook<Object> {
     public void after(
             HookContext<Object> hookContext, FlagEvaluationDetails<Object> details, Map<String, Object> hints) {
         LoggingEventBuilder builder = log.atDebug()
-                .addKeyValue(REASON_KEY, details.getReason())
-                .addKeyValue(VARIANT_KEY, details.getVariant())
-                .addKeyValue(VALUE_KEY, details.getValue());
+                .addKeyValue(REASON_KEY, details.reason())
+                .addKeyValue(VARIANT_KEY, details.variant())
+                .addKeyValue(VALUE_KEY, details.value());
         addCommonProps(builder, hookContext);
         builder.log("After stage");
     }

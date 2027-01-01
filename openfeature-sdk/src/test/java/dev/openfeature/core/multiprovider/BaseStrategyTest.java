@@ -176,7 +176,7 @@ public abstract class BaseStrategyTest {
 
     protected <T> ProviderEvaluation<T> createErrorResult(ErrorCode errorCode) {
         ProviderEvaluation<T> result = mock(ProviderEvaluation.class);
-        when(result.getErrorCode()).thenReturn(errorCode);
+        when(result.errorCode()).thenReturn(errorCode);
         return result;
     }
 
@@ -207,16 +207,16 @@ public abstract class BaseStrategyTest {
 
     protected void setupProviderSuccess(FeatureProvider provider, String value) {
         ProviderEvaluation<String> result = mock(ProviderEvaluation.class);
-        when(result.getErrorCode()).thenReturn(null);
-        when(result.getValue()).thenReturn(value);
+        when(result.errorCode()).thenReturn(null);
+        when(result.value()).thenReturn(value);
         when(provider.getStringEvaluation(BaseStrategyTest.FLAG_KEY, DEFAULT_STRING, null))
                 .thenReturn(result);
     }
 
     protected void setupProviderErrorWithMessage(FeatureProvider provider, ErrorCode errorCode, String errorMessage) {
         ProviderEvaluation<String> result = mock(ProviderEvaluation.class);
-        when(result.getErrorCode()).thenReturn(errorCode);
-        when(result.getErrorMessage()).thenReturn(errorMessage);
+        when(result.errorCode()).thenReturn(errorCode);
+        when(result.errorMessage()).thenReturn(errorMessage);
         when(provider.getStringEvaluation(BaseStrategyTest.FLAG_KEY, DEFAULT_STRING, null))
                 .thenReturn(result);
     }

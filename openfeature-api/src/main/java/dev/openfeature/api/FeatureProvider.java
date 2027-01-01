@@ -96,7 +96,7 @@ public interface FeatureProvider {
         Double doubleDefault = defaultValue == null ? null : (double) defaultValue;
         ProviderEvaluation<Double> result = getDoubleEvaluation(key, doubleDefault, ctx);
 
-        Double boxed = result.getValue();
+        Double boxed = result.value();
         Long longValue;
         if (boxed == null) {
             longValue = defaultValue;
@@ -119,11 +119,11 @@ public interface FeatureProvider {
 
         return ProviderEvaluation.<Long>builder()
                 .value(longValue)
-                .reason(result.getReason())
-                .variant(result.getVariant())
-                .errorCode(result.getErrorCode())
-                .errorMessage(result.getErrorMessage())
-                .flagMetadata(result.getFlagMetadata())
+                .reason(result.reason())
+                .variant(result.variant())
+                .errorCode(result.errorCode())
+                .errorMessage(result.errorMessage())
+                .flagMetadata(result.flagMetadata())
                 .build();
     }
 
@@ -153,8 +153,8 @@ public interface FeatureProvider {
                 .reason(Reason.ERROR.toString())
                 .errorCode(ErrorCode.TYPE_MISMATCH)
                 .errorMessage(message)
-                .variant(upstream.getVariant())
-                .flagMetadata(upstream.getFlagMetadata())
+                .variant(upstream.variant())
+                .flagMetadata(upstream.flagMetadata())
                 .build();
     }
 
