@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-import com.google.common.collect.Lists;
 import java.time.Instant;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 class MutableTrackingEventDetailsTest {
@@ -34,7 +34,7 @@ class MutableTrackingEventDetailsTest {
         track.add("key5", Instant.parse("2023-12-03T10:15:30Z"));
         track.add("key6", new MutableContext());
         track.add("key7", new Value(7));
-        track.add("key8", Lists.newArrayList(new Value(8), new Value(9)));
+        track.add("key8", Arrays.asList(new Value(8), new Value(9)));
 
         assertEquals(new Value(true), track.getValue("key0"));
         assertEquals(new Value(1), track.getValue("key1"));

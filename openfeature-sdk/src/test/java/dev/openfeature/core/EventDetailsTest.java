@@ -19,7 +19,7 @@ class EventDetailsTest {
                 .errorCode(ErrorCode.PROVIDER_NOT_READY)
                 .build();
 
-        EventDetails details = EventDetails.fromProviderEventDetails(providerEventDetails, "provider");
+        EventDetails details = OpenFeatureAPI.toEventDetails(providerEventDetails, "provider", null);
 
         assertThat(details.getErrorCode()).isEqualTo(ErrorCode.PROVIDER_NOT_READY);
     }
@@ -27,8 +27,8 @@ class EventDetailsTest {
     @Test
     @DisplayName("should leave the error code unset when the provider did not set one")
     void shouldLeaveErrorCodeUnsetWhenAbsent() {
-        EventDetails details = EventDetails.fromProviderEventDetails(
-                ProviderEventDetails.builder().build(), "provider");
+        EventDetails details =
+                OpenFeatureAPI.toEventDetails(ProviderEventDetails.builder().build(), "provider", null);
 
         assertThat(details.getErrorCode()).isNull();
     }
@@ -45,13 +45,13 @@ class EventDetailsTest {
                 .errorCode(ErrorCode.GENERAL)
                 .build();
 
-        EventDetails details = EventDetails.fromProviderEventDetails(providerEventDetails, "provider", "domain");
+        EventDetails details = OpenFeatureAPI.toEventDetails(providerEventDetails, "provider", "domain");
 
         assertThat(details.getFlagsChanged()).isEqualTo(providerEventDetails.getFlagsChanged());
         assertThat(details.getMessage()).isEqualTo(providerEventDetails.getMessage());
         assertThat(details.getEventMetadata()).isEqualTo(providerEventDetails.getEventMetadata());
         assertThat(details.getErrorCode()).isEqualTo(providerEventDetails.getErrorCode());
-        assertThat(details.getProviderName()).isEqualTo("provider");
+        assertThat(details.getProviderName()).isEqualTo("provider", null);
         assertThat(details.getDomain()).isEqualTo("domain");
     }
 }

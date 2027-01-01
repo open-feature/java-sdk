@@ -3,9 +3,12 @@ package dev.openfeature.api;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 
+/**
+ * What the hooks of one evaluation share. Public until the SDK has its own {@link HookContext}.
+ */
 @Getter
 @EqualsAndHashCode
-class SharedHookContext<T> {
+public class SharedHookContext<T> {
 
     private final String flagKey;
     private final FlagValueType type;
@@ -13,6 +16,9 @@ class SharedHookContext<T> {
     private final Metadata providerMetadata;
     private final T defaultValue;
 
+    /**
+     * Creates the shared part.
+     */
     public SharedHookContext(
             String flagKey,
             FlagValueType type,

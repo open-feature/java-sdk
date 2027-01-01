@@ -1,6 +1,5 @@
 package dev.openfeature.api;
 
-import dev.openfeature.api.internal.ExcludeFromGeneratedCoverageReport;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -83,7 +82,6 @@ public class MutableTrackingEventDetails implements TrackingEventDetails {
 
     @SuppressWarnings("all")
     private static class DelegateExclusions {
-        @ExcludeFromGeneratedCoverageReport
         public <T extends Structure> Map<String, Value> merge(
                 Function<Map<String, Value>, Structure> newStructure,
                 Map<String, Value> base,

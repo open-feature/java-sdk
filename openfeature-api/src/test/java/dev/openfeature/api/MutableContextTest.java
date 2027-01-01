@@ -186,13 +186,6 @@ class MutableContextTest {
         }
 
         @Test
-        void equalsLayeredEvalCtxIfSameValues() {
-            var layeredContext = new LayeredEvaluationContext(ctx, null, null, null);
-            assertEquals(layeredContext, ctx);
-            assertEquals(ctx, layeredContext);
-        }
-
-        @Test
         void equalsDifferentMutableEvalCtxIfSameValues() {
             var immutable = new ImmutableContext("c", Map.of("a", new Value("b")));
             assertEquals(immutable, ctx);
@@ -230,12 +223,6 @@ class MutableContextTest {
     @Nested
     class HashCode {
         MutableContext ctx = new MutableContext("c", Map.of("a", new Value("b")));
-
-        @Test
-        void hashCodeEqualsLayeredEvalCtxIfSameValues() {
-            var layeredContext = new LayeredEvaluationContext(ctx, null, null, null);
-            assertEquals(layeredContext.hashCode(), ctx.hashCode());
-        }
 
         @Test
         void hashCodeEqualsDifferentMutableEvalCtxIfSameValues() {

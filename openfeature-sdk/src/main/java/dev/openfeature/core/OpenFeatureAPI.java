@@ -512,14 +512,20 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
     void addHandler(String domain, ProviderEvent event, Consumer<EventDetails> handler) {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
             // if the provider is in the state associated with event, run immediately
-            if (Optional.ofNullable(this.providerRepository.getProviderState(domain))
-                    .orElse(ProviderState.READY)
-                    .matchesEvent(event)) {
+            ProviderState state = Optional.ofNullable(this.providerRepository.getProviderState(domain))
+                    .orElse(ProviderState.READY);
+            if (matchesEvent(state, event)) {
                 eventSupport.runHandler(
                         handler, EventDetails.builder().domain(domain).build());
             }
             eventSupport.addClientHandler(domain, event, handler);
         }
+    }
+
+    private static boolean matchesEvent(ProviderState state, ProviderEvent event) {
+        return state == ProviderState.READY && event == ProviderEvent.PROVIDER_READY
+                || state == ProviderState.STALE && event == ProviderEvent.PROVIDER_STALE
+                || state == ProviderState.ERROR && event == ProviderEvent.PROVIDER_ERROR;
     }
 
     FeatureProviderStateManager getFeatureProviderStateManager(String domain) {
@@ -543,20 +549,31 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
                     .orElse(null);
 
             // run the global handlers
-            eventSupport.runGlobalHandlers(event, EventDetails.fromProviderEventDetails(details, providerName));
+            eventSupport.runGlobalHandlers(event, toEventDetails(details, providerName, null));
 
             // run the handlers associated with domains for this provider
-            domainsForProvider.forEach(domain -> eventSupport.runClientHandlers(
-                    domain, event, EventDetails.fromProviderEventDetails(details, providerName, domain)));
+            domainsForProvider.forEach(domain ->
+                    eventSupport.runClientHandlers(domain, event, toEventDetails(details, providerName, domain)));
 
             if (providerRepository.isDefaultProvider(provider)) {
                 // run handlers for clients that have no bound providers (since this is the default)
                 Set<String> allDomainNames = eventSupport.getAllDomainNames();
                 Set<String> boundDomains = providerRepository.getAllBoundDomains();
                 allDomainNames.removeAll(boundDomains);
-                allDomainNames.forEach(domain -> eventSupport.runClientHandlers(
-                        domain, event, EventDetails.fromProviderEventDetails(details, providerName, domain)));
+                allDomainNames.forEach(domain ->
+                        eventSupport.runClientHandlers(domain, event, toEventDetails(details, providerName, domain)));
             }
         }
+    }
+
+    static EventDetails toEventDetails(ProviderEventDetails details, String providerName, String domain) {
+        return EventDetails.builder()
+                .domain(domain)
+                .providerName(providerName)
+                .flagsChanged(details.getFlagsChanged())
+                .eventMetadata(details.getEventMetadata())
+                .message(details.getMessage())
+                .errorCode(details.getErrorCode())
+                .build();
     }
 }

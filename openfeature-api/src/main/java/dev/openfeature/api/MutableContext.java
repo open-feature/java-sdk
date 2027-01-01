@@ -1,6 +1,5 @@
 package dev.openfeature.api;
 
-import dev.openfeature.api.internal.ExcludeFromGeneratedCoverageReport;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -148,7 +147,6 @@ public class MutableContext implements EvaluationContext {
     @SuppressWarnings("all")
     private static class DelegateExclusions {
 
-        @ExcludeFromGeneratedCoverageReport
         public <T extends Structure> Map<String, Value> merge(
                 Function<Map<String, Value>, Structure> newStructure,
                 Map<String, Value> base,

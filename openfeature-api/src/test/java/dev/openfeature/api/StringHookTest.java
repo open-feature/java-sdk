@@ -2,7 +2,7 @@ package dev.openfeature.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.openfeature.core.fixtures.HookFixtures;
+import dev.openfeature.api.fixtures.HookFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

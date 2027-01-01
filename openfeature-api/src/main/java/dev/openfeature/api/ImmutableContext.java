@@ -1,6 +1,5 @@
 package dev.openfeature.api;
 
-import dev.openfeature.api.internal.ExcludeFromGeneratedCoverageReport;
 import java.util.Collections;
 import java.util.Map;
 import java.util.function.Function;
@@ -138,7 +137,6 @@ public final class ImmutableContext implements EvaluationContext {
 
     @SuppressWarnings("all")
     private static class DelegateExclusions {
-        @ExcludeFromGeneratedCoverageReport
         public <T extends Structure> Map<String, Value> merge(
                 Function<Map<String, Value>, Structure> newStructure,
                 Map<String, Value> base,

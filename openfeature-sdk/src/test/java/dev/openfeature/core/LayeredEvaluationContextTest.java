@@ -566,4 +566,26 @@ class LayeredEvaluationContextTest {
             assertEquals(immutable.hashCode(), ctx.hashCode());
         }
     }
+
+    @Nested
+    class EqualToOtherContexts {
+        Map<String, Value> attributes = Map.of("a", new Value("b"));
+
+        @Test
+        void equalsImmutableContextIfSameValues() {
+            assertEqualBothWays(new ImmutableContext("c", attributes));
+        }
+
+        @Test
+        void equalsMutableContextIfSameValues() {
+            assertEqualBothWays(new MutableContext("c", attributes));
+        }
+
+        private void assertEqualBothWays(EvaluationContext ctx) {
+            var layeredContext = new LayeredEvaluationContext(ctx, null, null, null);
+            assertEquals(layeredContext, ctx);
+            assertEquals(ctx, layeredContext);
+            assertEquals(layeredContext.hashCode(), ctx.hashCode());
+        }
+    }
 }

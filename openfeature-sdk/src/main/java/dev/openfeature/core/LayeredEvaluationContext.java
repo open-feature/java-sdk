@@ -1,7 +1,6 @@
 package dev.openfeature.core;
 
 import dev.openfeature.api.EvaluationContext;
-import dev.openfeature.api.HashMapUtils;
 import dev.openfeature.api.Value;
 import java.util.ArrayList;
 import java.util.Collections;
