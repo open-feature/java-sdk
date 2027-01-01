@@ -27,6 +27,7 @@ import dev.openfeature.sdk.providers.memory.InMemoryProvider;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 
 public class ProviderSteps {
     private final State state;
@@ -91,11 +92,23 @@ public class ProviderSteps {
 
         switch (providerState) {
             case NOT_READY:
+                CountDownLatch initLatch = new CountDownLatch(1);
                 doAnswer(invocationOnMock -> {
-                            while (true) {}
+                            try {
+                                initLatch.await();
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            }
+                            return null;
                         })
                         .when(mockProvider)
                         .initialize(any(), eq(providerState.name()));
+                doAnswer(invocation -> {
+                            initLatch.countDown();
+                            return invocation.callRealMethod();
+                        })
+                        .when(mockProvider)
+                        .shutdown();
                 break;
             case FATAL:
                 doThrow(new FatalError(errorMessage)).when(mockProvider).initialize(any(), eq(providerState.name()));
