@@ -6,8 +6,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
 
 /**
  * {@link ImmutableStructure} represents a potentially nested object type which
@@ -17,8 +15,6 @@ import lombok.ToString;
  * whose attributes can
  * not be modified after instantiation. All references are clones.
  */
-@ToString
-@EqualsAndHashCode(callSuper = true)
 @SuppressWarnings({"PMD.BeanMembersShouldSerialize", "checkstyle:MissingJavadocType"})
 public final class ImmutableStructure extends AbstractStructure {
 
@@ -91,5 +87,20 @@ public final class ImmutableStructure extends AbstractStructure {
             copy.put(EvaluationContext.TARGETING_KEY, new Value(targetingKey));
         }
         return copy;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof ImmutableStructure && super.equals(o);
+    }
+
+    @Override
+    public int hashCode() {
+        return super.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "ImmutableStructure()";
     }
 }

@@ -1,16 +1,31 @@
 package dev.openfeature.api.exceptions;
 
 import dev.openfeature.api.ErrorCode;
-import lombok.Getter;
-import lombok.experimental.StandardException;
 
 /**
  * The evaluation context does not meet provider requirements.
  */
-@StandardException
 public class InvalidContextError extends OpenFeatureError {
     private static final long serialVersionUID = 1L;
 
-    @Getter
-    private final ErrorCode errorCode = ErrorCode.INVALID_CONTEXT;
+    public InvalidContextError() {
+        super();
+    }
+
+    public InvalidContextError(String message) {
+        super(message);
+    }
+
+    public InvalidContextError(Throwable cause) {
+        super(cause == null ? null : cause.getMessage(), cause);
+    }
+
+    public InvalidContextError(String message, Throwable cause) {
+        super(message, cause);
+    }
+
+    @Override
+    public ErrorCode getErrorCode() {
+        return ErrorCode.INVALID_CONTEXT;
+    }
 }

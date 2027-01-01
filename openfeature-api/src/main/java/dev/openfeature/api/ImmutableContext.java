@@ -2,9 +2,7 @@ package dev.openfeature.api;
 
 import java.util.Collections;
 import java.util.Map;
-import java.util.function.Function;
-import lombok.ToString;
-import lombok.experimental.Delegate;
+import java.util.Set;
 
 /**
  * The EvaluationContext is a container for arbitrary contextual data
@@ -13,13 +11,11 @@ import lombok.experimental.Delegate;
  * threadsafe, and whose attributes can
  * not be modified after instantiation.
  */
-@ToString
 @SuppressWarnings("PMD.BeanMembersShouldSerialize")
 public final class ImmutableContext implements EvaluationContext {
 
     public static final ImmutableContext EMPTY = new ImmutableContext(Collections.emptyMap());
 
-    @Delegate(excludes = DelegateExclusions.class)
     private final ImmutableStructure structure;
 
     // Lazily computed hash code, safe because this class is immutable.
@@ -135,13 +131,38 @@ public final class ImmutableContext implements EvaluationContext {
         return result;
     }
 
-    @SuppressWarnings("all")
-    private static class DelegateExclusions {
-        public <T extends Structure> Map<String, Value> merge(
-                Function<Map<String, Value>, Structure> newStructure,
-                Map<String, Value> base,
-                Map<String, Value> overriding) {
-            return null;
-        }
+    @Override
+    public boolean isEmpty() {
+        return structure.isEmpty();
+    }
+
+    @Override
+    public Set<String> keySet() {
+        return structure.keySet();
+    }
+
+    @Override
+    public Value getValue(String key) {
+        return structure.getValue(key);
+    }
+
+    @Override
+    public Map<String, Value> asMap() {
+        return structure.asMap();
+    }
+
+    @Override
+    public Map<String, Value> asUnmodifiableMap() {
+        return structure.asUnmodifiableMap();
+    }
+
+    @Override
+    public Map<String, Object> asObjectMap() {
+        return structure.asObjectMap();
+    }
+
+    @Override
+    public String toString() {
+        return "ImmutableContext(structure=" + structure + ")";
     }
 }

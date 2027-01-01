@@ -3,16 +3,16 @@ package dev.openfeature.api;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import lombok.EqualsAndHashCode;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Immutable Flag Metadata representation. Implementation is backed by a {@link Map} and immutability is provided
  * through builder and accessors.
  */
-@Slf4j
-@EqualsAndHashCode
 public class ImmutableMetadata {
+    private static final Logger log = LoggerFactory.getLogger(ImmutableMetadata.class);
+
     public static final ImmutableMetadata EMPTY = new ImmutableMetadata(Collections.emptyMap());
 
     private final Map<String, Object> metadata;
@@ -110,6 +110,16 @@ public class ImmutableMetadata {
 
     public boolean isNotEmpty() {
         return !metadata.isEmpty();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof ImmutableMetadata && metadata.equals(((ImmutableMetadata) o).metadata);
+    }
+
+    @Override
+    public int hashCode() {
+        return metadata.hashCode();
     }
 
     /**

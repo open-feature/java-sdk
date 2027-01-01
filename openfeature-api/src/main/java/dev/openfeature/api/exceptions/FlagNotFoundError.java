@@ -1,14 +1,29 @@
 package dev.openfeature.api.exceptions;
 
 import dev.openfeature.api.ErrorCode;
-import lombok.Getter;
-import lombok.experimental.StandardException;
 
 @SuppressWarnings({"checkstyle:MissingJavadocType", "squid:S110"})
-@StandardException
 public class FlagNotFoundError extends OpenFeatureErrorWithoutStacktrace {
     private static final long serialVersionUID = 1L;
 
-    @Getter
-    private final ErrorCode errorCode = ErrorCode.FLAG_NOT_FOUND;
+    public FlagNotFoundError() {
+        super();
+    }
+
+    public FlagNotFoundError(String message) {
+        super(message);
+    }
+
+    public FlagNotFoundError(Throwable cause) {
+        super(cause == null ? null : cause.getMessage(), cause);
+    }
+
+    public FlagNotFoundError(String message, Throwable cause) {
+        super(message, cause);
+    }
+
+    @Override
+    public ErrorCode getErrorCode() {
+        return ErrorCode.FLAG_NOT_FOUND;
+    }
 }

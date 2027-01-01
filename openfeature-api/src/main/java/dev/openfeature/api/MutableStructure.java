@@ -5,8 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
 
 /**
  * {@link MutableStructure} represents a potentially nested object type which is used to represent
@@ -14,9 +12,7 @@ import lombok.ToString;
  * The MutableStructure is a Structure implementation which is not threadsafe, and whose attributes can
  * be modified after instantiation.
  */
-@ToString
 @SuppressWarnings({"PMD.BeanMembersShouldSerialize", "checkstyle:MissingJavadocType"})
-@EqualsAndHashCode(callSuper = true)
 public class MutableStructure extends AbstractStructure {
 
     public MutableStructure() {
@@ -87,5 +83,20 @@ public class MutableStructure extends AbstractStructure {
     @Override
     public Map<String, Value> asMap() {
         return new HashMap<>(attributes);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof MutableStructure && super.equals(o);
+    }
+
+    @Override
+    public int hashCode() {
+        return super.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "MutableStructure()";
     }
 }

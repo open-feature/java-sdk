@@ -2,15 +2,13 @@ package dev.openfeature.api;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
-import lombok.experimental.Delegate;
+import java.util.Set;
 
 /**
  * ImmutableTrackingEventDetails represents data pertinent to a particular tracking event.
  */
 public class ImmutableTrackingEventDetails implements TrackingEventDetails {
 
-    @Delegate(excludes = DelegateExclusions.class)
     private final ImmutableStructure structure;
 
     private final Number value;
@@ -37,13 +35,33 @@ public class ImmutableTrackingEventDetails implements TrackingEventDetails {
         return Optional.ofNullable(value);
     }
 
-    @SuppressWarnings("all")
-    private static class DelegateExclusions {
-        public <T extends Structure> Map<String, Value> merge(
-                Function<Map<String, Value>, Structure> newStructure,
-                Map<String, Value> base,
-                Map<String, Value> overriding) {
-            return null;
-        }
+    @Override
+    public Value getValue(String key) {
+        return structure.getValue(key);
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return structure.isEmpty();
+    }
+
+    @Override
+    public Set<String> keySet() {
+        return structure.keySet();
+    }
+
+    @Override
+    public Map<String, Value> asMap() {
+        return structure.asMap();
+    }
+
+    @Override
+    public Map<String, Value> asUnmodifiableMap() {
+        return structure.asUnmodifiableMap();
+    }
+
+    @Override
+    public Map<String, Object> asObjectMap() {
+        return structure.asObjectMap();
     }
 }

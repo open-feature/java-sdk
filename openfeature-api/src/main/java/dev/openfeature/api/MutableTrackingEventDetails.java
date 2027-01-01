@@ -3,22 +3,17 @@ package dev.openfeature.api;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
-import lombok.experimental.Delegate;
+import java.util.Set;
 
 /**
  * MutableTrackingEventDetails represents data pertinent to a particular tracking event.
  */
-@EqualsAndHashCode
-@ToString
 public class MutableTrackingEventDetails implements TrackingEventDetails {
 
     private final Number value;
 
-    @Delegate(excludes = MutableTrackingEventDetails.DelegateExclusions.class)
     private final MutableStructure structure;
 
     public MutableTrackingEventDetails() {
@@ -38,8 +33,12 @@ public class MutableTrackingEventDetails implements TrackingEventDetails {
         return Optional.ofNullable(value);
     }
 
-    // override @Delegate methods so that we can use "add" methods and still return MutableTrackingEventDetails,
-    // not Structure
+    @Override
+    public Value getValue(String key) {
+        return structure.getValue(key);
+    }
+
+    // each "add" returns MutableTrackingEventDetails, so that calls can be chained
     public MutableTrackingEventDetails add(String key, Boolean value) {
         this.structure.add(key, value);
         return this;
@@ -80,13 +79,50 @@ public class MutableTrackingEventDetails implements TrackingEventDetails {
         return this;
     }
 
-    @SuppressWarnings("all")
-    private static class DelegateExclusions {
-        public <T extends Structure> Map<String, Value> merge(
-                Function<Map<String, Value>, Structure> newStructure,
-                Map<String, Value> base,
-                Map<String, Value> overriding) {
-            return null;
+    @Override
+    public boolean isEmpty() {
+        return structure.isEmpty();
+    }
+
+    @Override
+    public Set<String> keySet() {
+        return structure.keySet();
+    }
+
+    @Override
+    public Map<String, Value> asMap() {
+        return structure.asMap();
+    }
+
+    @Override
+    public Map<String, Value> asUnmodifiableMap() {
+        return structure.asUnmodifiableMap();
+    }
+
+    @Override
+    public Map<String, Object> asObjectMap() {
+        return structure.asObjectMap();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
         }
+        if (!(o instanceof MutableTrackingEventDetails)) {
+            return false;
+        }
+        MutableTrackingEventDetails that = (MutableTrackingEventDetails) o;
+        return Objects.equals(value, that.value) && structure.equals(that.structure);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(value, structure);
+    }
+
+    @Override
+    public String toString() {
+        return "MutableTrackingEventDetails(value=" + value + ", structure=" + structure + ")";
     }
 }

@@ -4,9 +4,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import lombok.ToString;
-import lombok.experimental.Delegate;
+import java.util.Set;
 
 /**
  * The EvaluationContext is a container for arbitrary contextual data
@@ -14,11 +12,9 @@ import lombok.experimental.Delegate;
  * The MutableContext is an EvaluationContext implementation which is not threadsafe, and whose attributes can
  * be modified after instantiation.
  */
-@ToString
 @SuppressWarnings("PMD.BeanMembersShouldSerialize")
 public class MutableContext implements EvaluationContext {
 
-    @Delegate(excludes = DelegateExclusions.class)
     private final MutableStructure structure;
 
     public MutableContext() {
@@ -47,7 +43,7 @@ public class MutableContext implements EvaluationContext {
         }
     }
 
-    // override @Delegate methods so that we can use "add" methods and still return MutableContext, not Structure
+    // each "add" returns MutableContext, so that calls can be chained
     public MutableContext add(String key, Boolean value) {
         this.structure.add(key, value);
         return this;
@@ -141,50 +137,38 @@ public class MutableContext implements EvaluationContext {
         return structure.hashCode();
     }
 
-    /**
-     * Hidden class to tell Lombok not to copy these methods over via delegation.
-     */
-    @SuppressWarnings("all")
-    private static class DelegateExclusions {
+    @Override
+    public boolean isEmpty() {
+        return structure.isEmpty();
+    }
 
-        public <T extends Structure> Map<String, Value> merge(
-                Function<Map<String, Value>, Structure> newStructure,
-                Map<String, Value> base,
-                Map<String, Value> overriding) {
+    @Override
+    public Set<String> keySet() {
+        return structure.keySet();
+    }
 
-            return null;
-        }
+    @Override
+    public Value getValue(String key) {
+        return structure.getValue(key);
+    }
 
-        public MutableStructure add(String ignoredKey, Boolean ignoredValue) {
-            return null;
-        }
+    @Override
+    public Map<String, Value> asMap() {
+        return structure.asMap();
+    }
 
-        public MutableStructure add(String ignoredKey, Double ignoredValue) {
-            return null;
-        }
+    @Override
+    public Map<String, Value> asUnmodifiableMap() {
+        return structure.asUnmodifiableMap();
+    }
 
-        public MutableStructure add(String ignoredKey, String ignoredValue) {
-            return null;
-        }
+    @Override
+    public Map<String, Object> asObjectMap() {
+        return structure.asObjectMap();
+    }
 
-        public MutableStructure add(String ignoredKey, Value ignoredValue) {
-            return null;
-        }
-
-        public MutableStructure add(String ignoredKey, Integer ignoredValue) {
-            return null;
-        }
-
-        public MutableStructure add(String ignoredKey, List<Value> ignoredValue) {
-            return null;
-        }
-
-        public MutableStructure add(String ignoredKey, Structure ignoredValue) {
-            return null;
-        }
-
-        public MutableStructure add(String ignoredKey, Instant ignoredValue) {
-            return null;
-        }
+    @Override
+    public String toString() {
+        return "MutableContext(structure=" + structure + ")";
     }
 }

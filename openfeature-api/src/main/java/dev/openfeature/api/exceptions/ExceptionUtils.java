@@ -1,11 +1,11 @@
 package dev.openfeature.api.exceptions;
 
 import dev.openfeature.api.ErrorCode;
-import lombok.experimental.UtilityClass;
 
 @SuppressWarnings("checkstyle:MissingJavadocType")
-@UtilityClass
-public class ExceptionUtils {
+public final class ExceptionUtils {
+
+    private ExceptionUtils() {}
 
     /**
      * Creates an Error for the specific error code.
