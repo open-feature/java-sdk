@@ -211,4 +211,25 @@ class LegacyProviderSingeltonTest {
                 .isEqualTo(nameless.getClass().getName());
         assertThat(legacyApi.getProviderMetadata("legacy")).isNull();
     }
+
+    @Test
+    void errorWithoutCodeIsAGeneralError() {
+        RecordingProvider failing = new RecordingProvider() {
+            @Override
+            public dev.openfeature.sdk.ProviderEvaluation<String> getStringEvaluation(
+                    String key, String defaultValue, dev.openfeature.sdk.EvaluationContext ctx) {
+                throw new dev.openfeature.sdk.exceptions.OpenFeatureError("broken") {
+                    @Override
+                    public dev.openfeature.sdk.ErrorCode getErrorCode() {
+                        return null;
+                    }
+                };
+            }
+        };
+        legacyApi.setProviderAndWait("legacy", failing);
+
+        FlagEvaluationDetails<String> details = client.getStringDetails("flag", "default");
+        assertThat(details.errorCode()).isEqualTo(ErrorCode.GENERAL);
+        assertThat(details.errorMessage()).isEqualTo("broken");
+    }
 }

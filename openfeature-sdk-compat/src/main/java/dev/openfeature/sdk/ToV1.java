@@ -136,9 +136,11 @@ final class ToV1 {
         if (error.getCause() instanceof OpenFeatureError) {
             return (OpenFeatureError) error.getCause();
         }
-        OpenFeatureError converted = error.getErrorCode() == dev.openfeature.api.ErrorCode.PROVIDER_FATAL
+        // errors are user-implemented and may have no code
+        ErrorCode code = error.getErrorCode() == null ? ErrorCode.GENERAL : of(error.getErrorCode());
+        OpenFeatureError converted = code == ErrorCode.PROVIDER_FATAL
                 ? new FatalError(error.getMessage())
-                : ExceptionUtils.instantiateErrorByErrorCode(of(error.getErrorCode()), error.getMessage());
+                : ExceptionUtils.instantiateErrorByErrorCode(code, error.getMessage());
         converted.initCause(error.getCause() == null ? error : error.getCause());
         return converted;
     }

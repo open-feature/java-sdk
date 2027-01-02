@@ -134,10 +134,12 @@ final class ToV2 {
         if (error.getCause() instanceof dev.openfeature.api.exceptions.OpenFeatureError) {
             return (dev.openfeature.api.exceptions.OpenFeatureError) error.getCause();
         }
-        dev.openfeature.api.exceptions.OpenFeatureError converted = error.getErrorCode() == ErrorCode.PROVIDER_FATAL
+        // errors are user-implemented and may have no code
+        ErrorCode code = error.getErrorCode() == null ? ErrorCode.GENERAL : error.getErrorCode();
+        dev.openfeature.api.exceptions.OpenFeatureError converted = code == ErrorCode.PROVIDER_FATAL
                 ? new dev.openfeature.api.exceptions.FatalError(error.getMessage(), error)
                 : dev.openfeature.core.internal.ExceptionUtils.instantiateErrorByErrorCode(
-                        of(error.getErrorCode()), error.getMessage());
+                        of(code), error.getMessage());
         if (converted.getCause() == null) {
             converted.initCause(error);
         }

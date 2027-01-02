@@ -309,4 +309,25 @@ class SharedStateSingeltonTest {
         assertThat(hook.error).isInstanceOf(dev.openfeature.api.exceptions.FlagNotFoundError.class);
         assertThat(seen).isEqualTo(legacyApi.getHooks().get(0));
     }
+
+    @Test
+    void newErrorWithoutCodeIsAGeneralErrorForLegacyCode() {
+        api.setProviderAndWait(new InMemoryProvider(Map.of()) {
+            @Override
+            public dev.openfeature.api.ProviderEvaluation<String> getStringEvaluation(
+                    String key, String defaultValue, dev.openfeature.api.EvaluationContext ctx) {
+                throw new dev.openfeature.api.exceptions.OpenFeatureError("broken") {
+                    @Override
+                    public dev.openfeature.api.ErrorCode getErrorCode() {
+                        return null;
+                    }
+                };
+            }
+        });
+        FeatureProvider seen = legacyApi.getProvider();
+
+        assertThatThrownBy(() -> seen.getStringEvaluation("flag", "default", new ImmutableContext()))
+                .isInstanceOf(dev.openfeature.sdk.exceptions.GeneralError.class)
+                .hasMessage("broken");
+    }
 }
