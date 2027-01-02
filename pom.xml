@@ -12,6 +12,7 @@
         <module>openfeature-api</module>
         <module>openfeature-sdk</module>
         <module>openfeature-sdk-compat</module>
+        <module>openfeature-rewrite</module>
     </modules>
 
     <properties>
