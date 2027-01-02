@@ -19,7 +19,6 @@ import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.TrackingEventDetails;
 import dev.openfeature.api.Value;
 import dev.openfeature.api.exceptions.GeneralError;
-import dev.openfeature.core.internal.ProviderStateMessages;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -182,10 +181,10 @@ class OpenFeatureClient implements Client {
             // "short circuit" if the provider is in NOT_READY or FATAL state
             if (ProviderState.NOT_READY.equals(state)) {
                 details = FailedEvaluation.withoutProvider(
-                        key, defaultValue, ErrorCode.PROVIDER_NOT_READY, ProviderStateMessages.NOT_READY);
+                        key, defaultValue, ErrorCode.PROVIDER_NOT_READY, "Provider not yet initialized");
             } else if (ProviderState.FATAL.equals(state)) {
                 details = FailedEvaluation.withoutProvider(
-                        key, defaultValue, ErrorCode.PROVIDER_FATAL, ProviderStateMessages.FATAL);
+                        key, defaultValue, ErrorCode.PROVIDER_FATAL, "Provider is in an irrecoverable error state");
             } else {
                 var providerEval = (ProviderEvaluation<T>) createProviderEvaluation(
                         type, key, defaultValue, provider, hookSupportData.getEvaluationContext());

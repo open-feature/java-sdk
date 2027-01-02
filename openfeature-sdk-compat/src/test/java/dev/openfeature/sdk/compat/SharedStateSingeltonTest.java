@@ -364,11 +364,13 @@ class SharedStateSingeltonTest {
 
                 assertThat(newHook.error.errorCode()).isEqualTo(code);
                 assertThat(newHook.error.exception()).isEmpty();
-                // 1.x makes the exception like this, also for PROVIDER_FATAL
+                // 1.23.0 makes a GeneralError of PROVIDER_FATAL here
+                Class<?> expected = code == dev.openfeature.api.ErrorCode.PROVIDER_FATAL
+                        ? FatalError.class
+                        : ExceptionUtils.instantiateErrorByErrorCode(ErrorCode.valueOf(code.name()), "")
+                                .getClass();
                 assertThat(legacyHook.error)
-                        .isExactlyInstanceOf(
-                                ExceptionUtils.instantiateErrorByErrorCode(ErrorCode.valueOf(code.name()), "")
-                                        .getClass())
+                        .isExactlyInstanceOf(expected)
                         .hasMessage("message")
                         .hasNoCause();
             }
