@@ -65,4 +65,22 @@ class ProviderEvaluationTest {
         assertNotEquals(details, builder.reason(Reason.STATIC.toString()).build());
         assertNotEquals(details, mock(ProviderEvaluation.class));
     }
+
+    @Test
+    @DisplayName("should copy every value into a new builder")
+    void toBuilder() {
+        ProviderEvaluation<String> details = ProviderEvaluation.<String>builder()
+                .value("value")
+                .variant("variant")
+                .reason(Reason.STATIC.toString())
+                .errorCode(ErrorCode.GENERAL)
+                .errorMessage("message")
+                .flagMetadata(
+                        ImmutableMetadata.builder().addString("key", "value").build())
+                .build();
+
+        assertEquals(details, details.toBuilder().build());
+        assertEquals("other", details.toBuilder().value("other").build().value());
+        assertEquals("value", details.value());
+    }
 }

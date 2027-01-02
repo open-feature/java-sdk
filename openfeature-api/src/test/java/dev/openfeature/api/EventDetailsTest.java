@@ -80,4 +80,27 @@ class EventDetailsTest {
         assertThat(details.flagsChanged()).isNull();
         assertThat(details.eventMetadata()).isNull();
     }
+
+    @Test
+    @DisplayName("should copy every value into a new builder, also of a subtype")
+    void toBuilder() {
+        EventDetails details = EventDetails.builder()
+                .flagsChanged(List.of("flag"))
+                .message("message")
+                .eventMetadata(metadata)
+                .errorCode(ErrorCode.GENERAL)
+                .domain("domain")
+                .providerName("provider")
+                .build();
+        ProviderEventDetails asProviderEventDetails = details;
+
+        assertThat(asProviderEventDetails.toBuilder().build()).isEqualTo(details);
+        assertThat(details.toBuilder().domain("other").build().domain()).isEqualTo("other");
+
+        ProviderEventDetails ofProvider = ProviderEventDetails.builder()
+                .message("message")
+                .errorCode(ErrorCode.GENERAL)
+                .build();
+        assertThat(ofProvider.toBuilder().build()).isEqualTo(ofProvider);
+    }
 }

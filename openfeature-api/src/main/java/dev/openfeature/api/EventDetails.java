@@ -21,6 +21,20 @@ public interface EventDetails extends ProviderEventDetails {
     String providerName();
 
     /**
+     * Creates a builder that starts with the values of this instance.
+     */
+    @Override
+    default Builder toBuilder() {
+        return builder()
+                .flagsChanged(flagsChanged())
+                .message(message())
+                .eventMetadata(eventMetadata())
+                .errorCode(errorCode())
+                .domain(domain())
+                .providerName(providerName());
+    }
+
+    /**
      * Creates a new builder.
      */
     static Builder builder() {
@@ -30,33 +44,33 @@ public interface EventDetails extends ProviderEventDetails {
     /**
      * Builder for {@link EventDetails}.
      */
-    final class Builder {
-        List<String> flagsChanged;
-        String message;
-        ImmutableMetadata eventMetadata;
-        ErrorCode errorCode;
+    final class Builder extends ProviderEventDetails.Builder {
         String domain;
         String providerName;
 
         private Builder() {}
 
+        @Override
         public Builder flagsChanged(List<String> flagsChanged) {
-            this.flagsChanged = flagsChanged;
+            super.flagsChanged(flagsChanged);
             return this;
         }
 
+        @Override
         public Builder message(String message) {
-            this.message = message;
+            super.message(message);
             return this;
         }
 
+        @Override
         public Builder eventMetadata(ImmutableMetadata eventMetadata) {
-            this.eventMetadata = eventMetadata;
+            super.eventMetadata(eventMetadata);
             return this;
         }
 
+        @Override
         public Builder errorCode(ErrorCode errorCode) {
-            this.errorCode = errorCode;
+            super.errorCode(errorCode);
             return this;
         }
 
@@ -75,6 +89,7 @@ public interface EventDetails extends ProviderEventDetails {
          *
          * @return a new {@link EventDetails}
          */
+        @Override
         public EventDetails build() {
             return new DefaultEventDetails(this);
         }

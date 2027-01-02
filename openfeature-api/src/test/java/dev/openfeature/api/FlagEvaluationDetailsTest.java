@@ -95,4 +95,23 @@ class FlagEvaluationDetailsTest {
         assertNotEquals(details, builder.reason(Reason.STATIC.toString()).build());
         assertNotEquals(details, mock(FlagEvaluationDetails.class));
     }
+
+    @Test
+    @DisplayName("should copy every value into a new builder")
+    void toBuilder() {
+        FlagEvaluationDetails<String> details = FlagEvaluationDetails.<String>builder()
+                .flagKey("flag")
+                .value("value")
+                .variant("variant")
+                .reason(Reason.STATIC.toString())
+                .errorCode(ErrorCode.GENERAL)
+                .errorMessage("message")
+                .flagMetadata(
+                        ImmutableMetadata.builder().addString("key", "value").build())
+                .build();
+
+        assertEquals(details, details.toBuilder().build());
+        assertEquals("other", details.toBuilder().value("other").build().value());
+        assertEquals("value", details.value());
+    }
 }

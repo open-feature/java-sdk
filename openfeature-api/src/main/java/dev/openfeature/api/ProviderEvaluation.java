@@ -19,6 +19,20 @@ public interface ProviderEvaluation<T> extends BaseEvaluation<T> {
     ImmutableMetadata flagMetadata();
 
     /**
+     * Creates a builder that starts with the values of this instance. What a subtype adds is not
+     * part of it.
+     */
+    default Builder<T> toBuilder() {
+        return ProviderEvaluation.<T>builder()
+                .value(value())
+                .variant(variant())
+                .reason(reason())
+                .errorCode(errorCode())
+                .errorMessage(errorMessage())
+                .flagMetadata(flagMetadata());
+    }
+
+    /**
      * Creates a new builder.
      *
      * @param <T> the type of the flag being evaluated

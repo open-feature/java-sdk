@@ -31,6 +31,17 @@ public interface ProviderEventDetails {
     ErrorCode errorCode();
 
     /**
+     * Creates a builder that starts with the values of this instance.
+     */
+    default Builder toBuilder() {
+        return builder()
+                .flagsChanged(flagsChanged())
+                .message(message())
+                .eventMetadata(eventMetadata())
+                .errorCode(errorCode());
+    }
+
+    /**
      * Creates a new builder.
      */
     static Builder builder() {
@@ -40,13 +51,14 @@ public interface ProviderEventDetails {
     /**
      * Builder for {@link ProviderEventDetails}.
      */
-    final class Builder {
+    class Builder {
         List<String> flagsChanged;
         String message;
         ImmutableMetadata eventMetadata;
         ErrorCode errorCode;
 
-        private Builder() {}
+        // only EventDetails extends it
+        Builder() {}
 
         public Builder flagsChanged(List<String> flagsChanged) {
             this.flagsChanged = flagsChanged;

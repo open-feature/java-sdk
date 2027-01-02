@@ -44,6 +44,20 @@ public interface FlagEvaluationDetails<T> extends BaseEvaluation<T> {
     }
 
     /**
+     * Creates a builder that starts with the values of this instance.
+     */
+    default Builder<T> toBuilder() {
+        return FlagEvaluationDetails.<T>builder()
+                .flagKey(flagKey())
+                .value(value())
+                .variant(variant())
+                .reason(reason())
+                .errorCode(errorCode())
+                .errorMessage(errorMessage())
+                .flagMetadata(flagMetadata());
+    }
+
+    /**
      * Creates a new builder.
      *
      * @param <T> the type of the flag being evaluated

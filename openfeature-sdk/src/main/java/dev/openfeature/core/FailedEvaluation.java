@@ -21,7 +21,10 @@ final class FailedEvaluation {
      * @return the details with the default value and {@link Reason#ERROR}
      */
     static <T> FlagEvaluationDetails<T> withDefault(FlagEvaluationDetails<T> resolved, T defaultValue) {
-        return build(resolved.flagKey(), resolved, defaultValue, resolved.errorCode(), resolved.errorMessage());
+        return resolved.toBuilder()
+                .value(defaultValue)
+                .reason(Reason.ERROR.toString())
+                .build();
     }
 
     /**
