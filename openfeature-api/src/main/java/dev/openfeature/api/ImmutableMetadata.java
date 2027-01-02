@@ -125,17 +125,17 @@ public class ImmutableMetadata {
     /**
      * Obtain a builder for {@link ImmutableMetadata}.
      */
-    public static ImmutableMetadataBuilder builder() {
-        return new ImmutableMetadataBuilder();
+    public static Builder builder() {
+        return new Builder();
     }
 
     /**
      * Immutable builder for {@link ImmutableMetadata}.
      */
-    public static class ImmutableMetadataBuilder {
+    public static class Builder {
         private final Map<String, Object> metadata;
 
-        private ImmutableMetadataBuilder() {
+        private Builder() {
             metadata = new HashMap<>();
         }
 
@@ -145,7 +145,7 @@ public class ImmutableMetadata {
          * @param key   flag metadata key to add
          * @param value flag metadata value to add
          */
-        public ImmutableMetadataBuilder addString(final String key, final String value) {
+        public Builder addString(final String key, final String value) {
             metadata.put(key, value);
             return this;
         }
@@ -156,7 +156,7 @@ public class ImmutableMetadata {
          * @param key   flag metadata key to add
          * @param value flag metadata value to add
          */
-        public ImmutableMetadataBuilder addInteger(final String key, final Integer value) {
+        public Builder addInteger(final String key, final Integer value) {
             metadata.put(key, value);
             return this;
         }
@@ -167,7 +167,7 @@ public class ImmutableMetadata {
          * @param key   flag metadata key to add
          * @param value flag metadata value to add
          */
-        public ImmutableMetadataBuilder addLong(final String key, final Long value) {
+        public Builder addLong(final String key, final Long value) {
             metadata.put(key, value);
             return this;
         }
@@ -178,7 +178,7 @@ public class ImmutableMetadata {
          * @param key   flag metadata key to add
          * @param value flag metadata value to add
          */
-        public ImmutableMetadataBuilder addFloat(final String key, final Float value) {
+        public Builder addFloat(final String key, final Float value) {
             metadata.put(key, value);
             return this;
         }
@@ -189,7 +189,7 @@ public class ImmutableMetadata {
          * @param key   flag metadata key to add
          * @param value flag metadata value to add
          */
-        public ImmutableMetadataBuilder addDouble(final String key, final Double value) {
+        public Builder addDouble(final String key, final Double value) {
             metadata.put(key, value);
             return this;
         }
@@ -200,7 +200,7 @@ public class ImmutableMetadata {
          * @param key   flag metadata key to add
          * @param value flag metadata value to add
          */
-        public ImmutableMetadataBuilder addBoolean(final String key, final Boolean value) {
+        public Builder addBoolean(final String key, final Boolean value) {
             metadata.put(key, value);
             return this;
         }

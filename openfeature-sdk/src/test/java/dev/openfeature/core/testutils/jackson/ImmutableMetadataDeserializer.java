@@ -13,7 +13,7 @@ public class ImmutableMetadataDeserializer extends JsonDeserializer<ImmutableMet
     public ImmutableMetadata deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
         Map<String, Object> properties = p.readValueAs(new TypeReference<Map<String, Object>>() {});
 
-        ImmutableMetadata.ImmutableMetadataBuilder builder = ImmutableMetadata.builder();
+        ImmutableMetadata.Builder builder = ImmutableMetadata.builder();
 
         if (properties != null) {
             for (Map.Entry<String, Object> entry : properties.entrySet()) {
