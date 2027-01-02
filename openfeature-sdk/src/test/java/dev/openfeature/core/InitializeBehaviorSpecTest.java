@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
@@ -12,7 +11,6 @@ import static org.mockito.Mockito.verify;
 
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.OpenFeatureAPI;
-import dev.openfeature.api.ProviderState;
 import dev.openfeature.core.testutils.exception.TestException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +40,6 @@ class InitializeBehaviorSpecTest {
                 + "flag evaluation")
         void mustCallInitializeFunctionOfTheNewlyRegisteredProviderBeforeUsingItForFlagEvaluation() throws Exception {
             FeatureProvider featureProvider = mock(FeatureProvider.class);
-            doReturn(ProviderState.NOT_READY).when(featureProvider).getState();
 
             api.setProvider(featureProvider);
 
@@ -57,7 +54,6 @@ class InitializeBehaviorSpecTest {
         @DisplayName("must pass null domain when initializing the default provider")
         void mustPassNullDomainWhenInitializingTheDefaultProvider() throws Exception {
             FeatureProvider featureProvider = mock(FeatureProvider.class);
-            doReturn(ProviderState.NOT_READY).when(featureProvider).getState();
 
             api.setProvider(featureProvider);
 
@@ -74,7 +70,6 @@ class InitializeBehaviorSpecTest {
         @DisplayName("should catch exception thrown by the provider on initialization")
         void shouldCatchExceptionThrownByTheProviderOnInitialization() throws Exception {
             FeatureProvider featureProvider = mock(FeatureProvider.class);
-            doReturn(ProviderState.NOT_READY).when(featureProvider).getState();
             doThrow(TestException.class).when(featureProvider).initialize(any(), isNull());
 
             assertThatCode(() -> api.setProvider(featureProvider)).doesNotThrowAnyException();
@@ -96,7 +91,6 @@ class InitializeBehaviorSpecTest {
         void mustCallInitializeFunctionOfTheNewlyRegisteredNamedProviderBeforeUsingItForFlagEvaluation()
                 throws Exception {
             FeatureProvider featureProvider = mock(FeatureProvider.class);
-            doReturn(ProviderState.NOT_READY).when(featureProvider).getState();
 
             api.setProvider(DOMAIN_NAME, featureProvider);
 
@@ -111,7 +105,6 @@ class InitializeBehaviorSpecTest {
         @DisplayName("must pass bound domain when initializing a named provider")
         void mustPassBoundDomainWhenInitializingANamedProvider() throws Exception {
             FeatureProvider featureProvider = mock(FeatureProvider.class);
-            doReturn(ProviderState.NOT_READY).when(featureProvider).getState();
 
             api.setProvider(DOMAIN_NAME, featureProvider);
 
@@ -128,7 +121,6 @@ class InitializeBehaviorSpecTest {
         @DisplayName("should catch exception thrown by the named client provider on initialization")
         void shouldCatchExceptionThrownByTheNamedClientProviderOnInitialization() throws Exception {
             FeatureProvider featureProvider = mock(FeatureProvider.class);
-            doReturn(ProviderState.NOT_READY).when(featureProvider).getState();
             doThrow(TestException.class).when(featureProvider).initialize(any(), eq(DOMAIN_NAME));
 
             assertThatCode(() -> api.setProvider(DOMAIN_NAME, featureProvider)).doesNotThrowAnyException();

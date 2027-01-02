@@ -26,10 +26,6 @@ final class ToV2 {
         return dev.openfeature.api.ProviderEvent.valueOf(event.name());
     }
 
-    static dev.openfeature.api.ProviderState of(ProviderState state) {
-        return state == null ? null : dev.openfeature.api.ProviderState.valueOf(state.name());
-    }
-
     static dev.openfeature.api.Value of(Value value) {
         if (value == null) {
             return null;

@@ -62,12 +62,6 @@ final class ProviderV2ToV1 implements FeatureProvider {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public ProviderState getState() {
-        return ToV1.of(provider.getState());
-    }
-
-    @Override
     public void track(String eventName, EvaluationContext context, TrackingEventDetails details) {
         provider.track(eventName, ContextV1ToV2.of(context), ToV2.of(details));
     }

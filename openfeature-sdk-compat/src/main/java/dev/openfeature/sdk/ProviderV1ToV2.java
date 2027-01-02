@@ -87,12 +87,6 @@ final class ProviderV1ToV2 extends dev.openfeature.api.EventProvider {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public dev.openfeature.api.ProviderState getState() {
-        return ToV2.of(provider.getState());
-    }
-
-    @Override
     public void track(
             String eventName,
             dev.openfeature.api.EvaluationContext context,

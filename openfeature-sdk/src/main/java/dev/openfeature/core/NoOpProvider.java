@@ -4,7 +4,6 @@ import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.ProviderEvaluation;
-import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Reason;
 import dev.openfeature.api.Value;
 import lombok.Getter;
@@ -17,12 +16,6 @@ public class NoOpProvider implements FeatureProvider {
 
     @Getter
     private final String name = "No-op Provider";
-
-    // The Noop provider is ALWAYS NOT_READY, otherwise READY handlers would run immediately when attached.
-    @Override
-    public ProviderState getState() {
-        return ProviderState.NOT_READY;
-    }
 
     @Override
     public Metadata getMetadata() {

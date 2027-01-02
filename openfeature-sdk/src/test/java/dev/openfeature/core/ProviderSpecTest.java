@@ -3,12 +3,10 @@ package dev.openfeature.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.openfeature.api.ImmutableContext;
 import dev.openfeature.api.ImmutableMetadata;
 import dev.openfeature.api.ProviderEvaluation;
-import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Reason;
 import dev.openfeature.api.Value;
 import org.junit.jupiter.api.Test;
@@ -146,15 +144,6 @@ public class ProviderSpecTest {
     @Test
     void provider_hooks() {
         assertEquals(0, p.getProviderHooks().size());
-    }
-
-    @Specification(
-            number = "2.4.2",
-            text =
-                    "The provider MAY define a status field/accessor which indicates the readiness of the provider, with possible values NOT_READY, READY, or ERROR.")
-    @Test
-    void defines_status() {
-        assertTrue(p.getState() instanceof ProviderState);
     }
 
     @Specification(

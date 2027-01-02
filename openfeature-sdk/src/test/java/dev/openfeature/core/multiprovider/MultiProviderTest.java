@@ -21,8 +21,8 @@ import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.MutableContext;
 import dev.openfeature.api.ProviderEvaluation;
-import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Value;
+import dev.openfeature.api.exceptions.FlagNotFoundError;
 import dev.openfeature.api.exceptions.GeneralError;
 import dev.openfeature.core.providers.memory.InMemoryProvider;
 import java.util.ArrayList;
@@ -109,8 +109,9 @@ class MultiProviderTest extends BaseStrategyTest {
 
         multiProvider.initialize(context, "my-domain");
 
-        assertEquals(ProviderState.READY, legacyProvider1.getState());
-        assertEquals(ProviderState.READY, legacyProvider2.getState());
+        // they would throw a ProviderNotReadyError
+        assertThrows(FlagNotFoundError.class, () -> legacyProvider1.getBooleanEvaluation("flag", true, context));
+        assertThrows(FlagNotFoundError.class, () -> legacyProvider2.getBooleanEvaluation("flag", true, context));
     }
 
     @SneakyThrows

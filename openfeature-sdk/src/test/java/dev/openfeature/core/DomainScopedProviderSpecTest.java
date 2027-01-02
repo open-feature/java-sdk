@@ -18,7 +18,6 @@ import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvaluation;
-import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Value;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -101,7 +100,6 @@ class DomainScopedProviderSpecTest {
     void allowsRebindingDomainScopedProviderToSameNamedDomain() throws Exception {
         DomainScopedTestProvider provider = new DomainScopedTestProvider();
         FeatureProvider replacement = mock(FeatureProvider.class);
-        doReturn(ProviderState.NOT_READY).when(replacement).getState();
         doReturn(true).when(replacement).isDomainScoped();
 
         api.setProvider(DOMAIN_A, provider);
@@ -154,7 +152,6 @@ class DomainScopedProviderSpecTest {
     @DisplayName("allows binding a non-domain-scoped provider to multiple domains")
     void allowsBindingNonDomainScopedProviderToMultipleDomains() throws Exception {
         FeatureProvider provider = mock(FeatureProvider.class);
-        doReturn(ProviderState.NOT_READY).when(provider).getState();
         Metadata metadata = mock(Metadata.class);
         doReturn("shared-provider").when(metadata).name();
         doReturn(metadata).when(provider).getMetadata();

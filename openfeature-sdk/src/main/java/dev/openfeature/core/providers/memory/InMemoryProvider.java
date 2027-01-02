@@ -35,8 +35,7 @@ public class InMemoryProvider extends EventProvider {
 
     private final Map<String, Flag<?>> flags;
 
-    @Getter
-    private ProviderState state = ProviderState.NOT_READY;
+    private volatile ProviderState state = ProviderState.NOT_READY;
 
     @Override
     public Metadata getMetadata() {
