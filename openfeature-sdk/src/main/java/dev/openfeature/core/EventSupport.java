@@ -134,13 +134,17 @@ class EventSupport {
      * @param eventDetails the event details
      */
     public void runHandler(Consumer<EventDetails> handler, EventDetails eventDetails) {
-        taskExecutor.submit(() -> {
-            try {
-                handler.accept(eventDetails);
-            } catch (Exception e) {
-                log.error("Exception in event handler {}", handler, e);
-            }
-        });
+        try {
+            taskExecutor.submit(() -> {
+                try {
+                    handler.accept(eventDetails);
+                } catch (Exception e) {
+                    log.error("Exception in event handler {}", handler, e);
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            log.debug("Dropped an event handler, the API is shut down");
+        }
     }
 
     /**

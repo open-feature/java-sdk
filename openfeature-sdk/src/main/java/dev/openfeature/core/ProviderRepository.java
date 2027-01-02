@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -188,7 +189,9 @@ class ProviderRepository {
         }
 
         if (waitForInit) {
-            initializeProvider(domain, newStateManager, afterInit, afterShutdown, afterError, oldStateManager);
+            if (!initializeProvider(domain, newStateManager, afterInit, afterShutdown, afterError, oldStateManager)) {
+                throwFailure(newStateManager);
+            }
         } else {
             taskExecutor.submit(() -> {
                 // initialization happens in a different thread if we're not waiting for it
@@ -248,7 +251,10 @@ class ProviderRepository {
         return registered.equals(candidate);
     }
 
-    private void initializeProvider(
+    /**
+     * Returns whether this call initialized the provider or tried to.
+     */
+    private boolean initializeProvider(
             String domain,
             FeatureProviderStateManager newManager,
             Consumer<FeatureProvider> afterInit,
@@ -256,10 +262,12 @@ class ProviderRepository {
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
             FeatureProviderStateManager oldManager) {
         try {
-            if (newManager.initialize(openFeatureAPI.getEvaluationContext(), domain)) {
+            boolean initialized = newManager.initialize(openFeatureAPI.getEvaluationContext(), domain);
+            if (initialized) {
                 afterInit.accept(newManager.getProvider());
             }
             shutDownOld(oldManager, afterShutdown);
+            return initialized;
         } catch (OpenFeatureError e) {
             log.error("Exception when initializing feature provider {}", ProviderNames.of(newManager.getProvider()), e);
             afterError.accept(newManager.getProvider(), e);
@@ -267,17 +275,30 @@ class ProviderRepository {
             log.error("Exception when initializing feature provider {}", ProviderNames.of(newManager.getProvider()), e);
             afterError.accept(newManager.getProvider(), new GeneralError(e));
         }
+        return true;
+    }
+
+    /**
+     * Gives a caller that waited for the initialization by another one the same result. The event was already emitted.
+     */
+    private static void throwFailure(FeatureProviderStateManager stateManager) {
+        Exception failure = stateManager.getFailure();
+        if (failure != null) {
+            throw failure instanceof OpenFeatureError ? (OpenFeatureError) failure : new GeneralError(failure);
+        }
     }
 
     private void shutDownOld(FeatureProviderStateManager oldManager, Consumer<FeatureProvider> afterShutdown) {
         synchronized (registerStateManagerLock) {
-            if (oldManager != null && !isStateManagerRegistered(oldManager)) {
-                // spec 1.8.4: release the provider from the global registry
-                openFeatureAPI.deregisterGlobalProvider(oldManager.getProvider());
-                shutdownProvider(oldManager);
-                afterShutdown.accept(oldManager.getProvider());
+            if (oldManager == null || isStateManagerRegistered(oldManager)) {
+                return;
             }
+            // spec 1.8.4: release the provider from the global registry
+            openFeatureAPI.deregisterGlobalProvider(oldManager.getProvider());
+            afterShutdown.accept(oldManager.getProvider());
         }
+        // may wait for a running initialization, so not under the lock
+        shutdownProvider(oldManager);
     }
 
     /**
@@ -293,27 +314,23 @@ class ProviderRepository {
     }
 
     private void shutdownProvider(FeatureProviderStateManager manager) {
-        if (manager == null) {
+        Runnable shutdown = () -> {
+            try {
+                manager.close();
+            } catch (Exception e) {
+                log.error(
+                        "Exception when shutting down feature provider {}", ProviderNames.of(manager.getProvider()), e);
+            }
+        };
+        if (manager.isInitializingOnThisThread()) {
+            // another thread would have to wait until this one is done
+            shutdown.run();
             return;
         }
-        shutdownProvider(manager.getProvider());
-    }
-
-    private void shutdownProvider(FeatureProvider provider) {
         try {
-            taskExecutor.submit(() -> {
-                try {
-                    provider.shutdown();
-                } catch (Exception e) {
-                    log.error("Exception when shutting down feature provider {}", ProviderNames.of(provider), e);
-                }
-            });
-        } catch (java.util.concurrent.RejectedExecutionException e) {
-            try {
-                provider.shutdown();
-            } catch (Exception ex) {
-                log.error("Exception when shutting down feature provider {}", ProviderNames.of(provider), ex);
-            }
+            taskExecutor.submit(shutdown);
+        } catch (RejectedExecutionException e) {
+            shutdown.run();
         }
     }
 

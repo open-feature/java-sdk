@@ -7,14 +7,23 @@ import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.exceptions.OpenFeatureError;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.ReentrantLock;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 class FeatureProviderStateManager {
+    /** How long a shutdown waits for a running initialization, before it is called to abort it. */
+    private static final long ABORT_AFTER_MILLIS = 1000;
+
     private final FeatureProvider delegate;
-    private final AtomicBoolean isInitialized = new AtomicBoolean();
+
+    // serializes initialize and shutdown of the provider; events must not need it, initialize may wait for them
+    private final ReentrantLock lifecycle = new ReentrantLock();
+    private volatile boolean initializeCalled;
+    private volatile boolean closed;
+    private volatile Exception failure;
     private final AtomicReference<ProviderState> state = new AtomicReference<>(ProviderState.NOT_READY);
 
     public FeatureProviderStateManager(FeatureProvider delegate) {
@@ -26,38 +35,90 @@ class FeatureProviderStateManager {
     }
 
     /**
-     * Initializes the provider unless that was already attempted. A state set by an event in the meantime is kept if
-     * the initialization ends normally.
+     * Initializes the provider unless that was already attempted. Waits for an attempt that is still running. A state
+     * set by an event in the meantime is kept if the initialization ends normally.
      *
      * @return whether this call initialized the provider
      */
     public boolean initialize(EvaluationContext evaluationContext, String domain) throws Exception {
-        if (isInitialized.getAndSet(true)) {
-            return false;
-        }
+        lifecycle.lock();
         try {
-            delegate.initialize(evaluationContext, domain);
-        } catch (OpenFeatureError openFeatureError) {
-            if (ErrorCode.PROVIDER_FATAL.equals(openFeatureError.getErrorCode())) {
-                setState(ProviderState.FATAL);
-            } else {
-                setState(ProviderState.ERROR);
+            if (initializeCalled || closed) {
+                return false;
             }
-            throw openFeatureError;
-        } catch (Exception e) {
-            setState(ProviderState.ERROR);
-            throw e;
+            initializeCalled = true;
+            failure = null;
+            try {
+                delegate.initialize(evaluationContext, domain);
+            } catch (Exception e) {
+                failure = e;
+                if (!initializeCalled) {
+                    // shut down in the meantime, the state stays NOT_READY
+                    throw e;
+                }
+                boolean fatal = e instanceof OpenFeatureError
+                        && ErrorCode.PROVIDER_FATAL.equals(((OpenFeatureError) e).getErrorCode());
+                setState(fatal ? ProviderState.FATAL : ProviderState.ERROR);
+                throw e;
+            }
+            if (!initializeCalled) {
+                // shut down in the meantime, the state stays NOT_READY
+                return false;
+            }
+            if (state.compareAndSet(ProviderState.NOT_READY, ProviderState.READY)) {
+                logProviderStateTransition(ProviderState.NOT_READY, ProviderState.READY);
+            }
+            return true;
+        } finally {
+            lifecycle.unlock();
         }
-        if (state.compareAndSet(ProviderState.NOT_READY, ProviderState.READY)) {
-            logProviderStateTransition(ProviderState.NOT_READY, ProviderState.READY);
-        }
-        return true;
     }
 
+    /**
+     * Shuts the provider down. Gives a running initialization some time to end, then calls shutdown anyway: a
+     * provider whose initialization hangs may need the call to give up. No requirement of the spec asks for this, the
+     * explanation below requirement 2.5.2 mentions it.
+     */
     public void shutdown() {
-        delegate.shutdown();
-        setState(ProviderState.NOT_READY);
-        isInitialized.set(false);
+        boolean locked = false;
+        try {
+            locked = lifecycle.tryLock(ABORT_AFTER_MILLIS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        try {
+            initializeCalled = false;
+            delegate.shutdown();
+        } finally {
+            setState(ProviderState.NOT_READY);
+            if (locked) {
+                lifecycle.unlock();
+            }
+        }
+    }
+
+    /**
+     * Shuts the provider down for good: an initialization that has not started yet never will.
+     */
+    void close() {
+        closed = true;
+        shutdown();
+    }
+
+    /**
+     * Returns whether the current thread is inside {@link #initialize} of this provider.
+     */
+    boolean isInitializingOnThisThread() {
+        return lifecycle.isHeldByCurrentThread();
+    }
+
+    /**
+     * Returns the exception of the failed initialization, or {@code null} if it did not fail or an event has reported
+     * a better state since.
+     */
+    Exception getFailure() {
+        ProviderState current = state.get();
+        return current == ProviderState.ERROR || current == ProviderState.FATAL ? failure : null;
     }
 
     public void onEmit(ProviderEvent event, ProviderEventDetails details) {
