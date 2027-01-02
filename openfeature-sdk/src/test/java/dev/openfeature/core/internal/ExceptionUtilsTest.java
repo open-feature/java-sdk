@@ -1,9 +1,17 @@
-package dev.openfeature.api.exceptions;
+package dev.openfeature.core.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.exceptions.FlagNotFoundError;
+import dev.openfeature.api.exceptions.GeneralError;
+import dev.openfeature.api.exceptions.InvalidContextError;
+import dev.openfeature.api.exceptions.OpenFeatureError;
+import dev.openfeature.api.exceptions.ParseError;
+import dev.openfeature.api.exceptions.ProviderNotReadyError;
+import dev.openfeature.api.exceptions.TargetingKeyMissingError;
+import dev.openfeature.api.exceptions.TypeMismatchError;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtensionContext;

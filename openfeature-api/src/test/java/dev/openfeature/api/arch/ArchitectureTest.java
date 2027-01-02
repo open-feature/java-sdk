@@ -49,8 +49,7 @@ class ArchitectureTest {
             "DoubleHook",
             "ObjectHook",
             "Reason",
-            "Telemetry",
-            "ExceptionUtils");
+            "Telemetry");
 
     @ArchTest
     static final ArchRule dependsOnNoImplementation = classes()

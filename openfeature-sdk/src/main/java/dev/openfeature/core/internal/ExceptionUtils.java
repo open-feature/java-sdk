@@ -1,6 +1,14 @@
-package dev.openfeature.api.exceptions;
+package dev.openfeature.core.internal;
 
 import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.exceptions.FlagNotFoundError;
+import dev.openfeature.api.exceptions.GeneralError;
+import dev.openfeature.api.exceptions.InvalidContextError;
+import dev.openfeature.api.exceptions.OpenFeatureError;
+import dev.openfeature.api.exceptions.ParseError;
+import dev.openfeature.api.exceptions.ProviderNotReadyError;
+import dev.openfeature.api.exceptions.TargetingKeyMissingError;
+import dev.openfeature.api.exceptions.TypeMismatchError;
 
 @SuppressWarnings("checkstyle:MissingJavadocType")
 public final class ExceptionUtils {

@@ -7,7 +7,7 @@ import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagValueType;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.ProviderEvaluation;
-import dev.openfeature.api.exceptions.ExceptionUtils;
+import dev.openfeature.core.internal.ExceptionUtils;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;

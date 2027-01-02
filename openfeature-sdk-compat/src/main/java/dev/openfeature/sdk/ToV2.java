@@ -136,7 +136,7 @@ final class ToV2 {
         }
         dev.openfeature.api.exceptions.OpenFeatureError converted = error.getErrorCode() == ErrorCode.PROVIDER_FATAL
                 ? new dev.openfeature.api.exceptions.FatalError(error.getMessage(), error)
-                : dev.openfeature.api.exceptions.ExceptionUtils.instantiateErrorByErrorCode(
+                : dev.openfeature.core.internal.ExceptionUtils.instantiateErrorByErrorCode(
                         of(error.getErrorCode()), error.getMessage());
         if (converted.getCause() == null) {
             converted.initCause(error);

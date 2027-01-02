@@ -6,7 +6,7 @@ import lombok.experimental.UtilityClass;
 /**
  * Creates errors from error codes.
  *
- * @deprecated Use {@link dev.openfeature.api.exceptions.ExceptionUtils}.
+ * @deprecated Part of the 1.x SDK without a successor in 2.0.
  */
 @Deprecated
 @SuppressWarnings("checkstyle:MissingJavadocType")
