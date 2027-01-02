@@ -25,6 +25,13 @@ class InstalledSdkTest {
 
     public static class OtherSdk extends OneSdk {}
 
+    public static class FailingSdk implements OpenFeatureSdk {
+        @Override
+        public OpenFeatureAPI createApi() {
+            throw new IllegalArgumentException("wrong setting");
+        }
+    }
+
     @TempDir
     Path classPath;
 
@@ -60,6 +67,20 @@ class InstalledSdkTest {
         assertThatThrownBy(installed::globalApi)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("com.example.MissingSdk");
+    }
+
+    @Test
+    @DisplayName("should say which SDK can't be started, on every use")
+    void failsWithFailingSdk() throws IOException {
+        InstalledSdk installed = findWith(FailingSdk.class.getName());
+
+        for (int i = 0; i < 2; i++) {
+            assertThatThrownBy(installed::globalApi)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining(FailingSdk.class.getName())
+                    .hasMessageContaining("wrong setting")
+                    .hasCauseInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Test

@@ -25,9 +25,9 @@ final class InstalledSdk {
     private final String problem;
     private final Throwable cause;
 
-    private InstalledSdk(OpenFeatureSdk sdk) {
+    private InstalledSdk(OpenFeatureSdk sdk, OpenFeatureAPI globalApi) {
         this.sdk = sdk;
-        this.globalApi = sdk.createApi();
+        this.globalApi = globalApi;
         this.problem = null;
         this.cause = null;
     }
@@ -58,9 +58,14 @@ final class InstalledSdk {
         }
         if (found.isEmpty()) {
             log.warn("No OpenFeature SDK on the class path, all evaluations return their default value. {}", HINT);
-            return new InstalledSdk(NoSdkApi::new);
+            return new InstalledSdk(NoSdkApi::new, new NoSdkApi());
         }
-        return new InstalledSdk(found.get(0));
+        OpenFeatureSdk sdk = found.get(0);
+        try {
+            return new InstalledSdk(sdk, sdk.createApi());
+        } catch (RuntimeException | LinkageError e) {
+            return new InstalledSdk("The OpenFeature SDK " + sdk.getClass().getName() + " can't be started: " + e, e);
+        }
     }
 
     OpenFeatureAPI globalApi() {
