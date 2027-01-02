@@ -142,7 +142,7 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
             providerRepository.setProvider(
                     provider,
-                    this::attachEventProvider,
+                    manager -> attachEventProvider(manager, eventSupport),
                     this::emitReady,
                     this::detachEventProvider,
                     this::emitError,
@@ -156,7 +156,7 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
             providerRepository.setProvider(
                     domain,
                     provider,
-                    this::attachEventProvider,
+                    manager -> attachEventProvider(manager, eventSupport),
                     this::emitReady,
                     this::detachEventProvider,
                     this::emitError,
@@ -166,47 +166,48 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
 
     @Override
     public void setProviderAndWait(FeatureProvider provider) throws OpenFeatureError {
-        currentProviderRepository()
-                .setProvider(
-                        provider,
-                        this::attachEventProvider,
-                        this::emitReady,
-                        this::detachEventProvider,
-                        this::emitErrorAndThrow,
-                        true);
+        // not under the lock while waiting, because a provider may emit an event in initialize and wait for it
+        final ProviderRepository repository;
+        final EventSupport events;
+        try (AutoCloseableLock ignored = lock.readLockAutoCloseable()) {
+            repository = providerRepository;
+            events = eventSupport;
+        }
+        repository.setProvider(
+                provider,
+                manager -> attachEventProvider(manager, events),
+                this::emitReady,
+                this::detachEventProvider,
+                this::emitErrorAndThrow,
+                true);
     }
 
     @Override
     public void setProviderAndWait(String domain, FeatureProvider provider) throws OpenFeatureError {
-        currentProviderRepository()
-                .setProvider(
-                        domain,
-                        provider,
-                        this::attachEventProvider,
-                        this::emitReady,
-                        this::detachEventProvider,
-                        this::emitErrorAndThrow,
-                        true);
-    }
-
-    /**
-     * For calls that wait for the initialization. They must not hold the lock while they wait, because a provider may
-     * emit an event in {@code initialize} and wait until it is processed.
-     */
-    private ProviderRepository currentProviderRepository() {
+        // not under the lock while waiting, because a provider may emit an event in initialize and wait for it
+        final ProviderRepository repository;
+        final EventSupport events;
         try (AutoCloseableLock ignored = lock.readLockAutoCloseable()) {
-            return providerRepository;
+            repository = providerRepository;
+            events = eventSupport;
         }
+        repository.setProvider(
+                domain,
+                provider,
+                manager -> attachEventProvider(manager, events),
+                this::emitReady,
+                this::detachEventProvider,
+                this::emitErrorAndThrow,
+                true);
     }
 
-    private void attachEventProvider(FeatureProviderStateManager stateManager) {
+    private void attachEventProvider(FeatureProviderStateManager stateManager, EventSupport events) {
         FeatureProvider provider = stateManager.getProvider();
         if (provider instanceof EventProvider) {
-            // the event support of this moment: after a shutdown, events of old providers go nowhere
-            final EventSupport currentEventSupport = eventSupport;
+            // the event support of the registration: after a shutdown, events of old providers go nowhere
             ((EventProvider) provider).attach((event, details) -> {
                 stateManager.onEmit(event, details);
-                return currentEventSupport.processEmission(() -> runHandlersForProvider(provider, event, details));
+                return events.processEmission(() -> runHandlersForProvider(provider, event, details));
             });
         }
     }
