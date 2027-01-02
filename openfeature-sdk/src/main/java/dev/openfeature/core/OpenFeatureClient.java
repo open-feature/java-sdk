@@ -18,7 +18,6 @@ import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.TrackingEventDetails;
 import dev.openfeature.api.Value;
-import dev.openfeature.api.exceptions.GeneralError;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -277,7 +276,10 @@ class OpenFeatureClient implements Client {
             case OBJECT:
                 return provider.getObjectEvaluation(key, (Value) defaultValue, invocationContext);
             default:
-                throw new GeneralError("Unknown flag type");
+                return ProviderEvaluation.<T>builder()
+                        .errorCode(ErrorCode.GENERAL)
+                        .errorMessage("Unknown flag type")
+                        .build();
         }
     }
 
