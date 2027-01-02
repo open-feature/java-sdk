@@ -1,8 +1,6 @@
 package dev.openfeature.core;
 
 import dev.openfeature.api.FeatureProvider;
-import dev.openfeature.api.ProviderEvent;
-import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.exceptions.GeneralError;
 import dev.openfeature.api.exceptions.OpenFeatureError;
@@ -101,16 +99,6 @@ class ProviderRepository {
                 .getState();
     }
 
-    /**
-     * Brings the state of the provider in line with an event it emitted.
-     */
-    void onProviderEvent(FeatureProvider provider, ProviderEvent event, ProviderEventDetails details) {
-        FeatureProviderStateManager stateManager = getExistingStateManagerForProvider(provider);
-        if (stateManager != null) {
-            stateManager.onEmit(event, details);
-        }
-    }
-
     public List<String> getDomainsForProvider(FeatureProvider provider) {
         return stateManagers.entrySet().stream()
                 .filter(entry -> entry.getValue().hasSameProvider(provider))
@@ -131,7 +119,7 @@ class ProviderRepository {
      */
     public void setProvider(
             FeatureProvider provider,
-            Consumer<FeatureProvider> afterSet,
+            Consumer<FeatureProviderStateManager> afterSet,
             Consumer<FeatureProvider> afterInit,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
@@ -153,7 +141,7 @@ class ProviderRepository {
     public void setProvider(
             String domain,
             FeatureProvider provider,
-            Consumer<FeatureProvider> afterSet,
+            Consumer<FeatureProviderStateManager> afterSet,
             Consumer<FeatureProvider> afterInit,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
@@ -170,7 +158,7 @@ class ProviderRepository {
     private void prepareAndInitializeProvider(
             String domain,
             FeatureProvider newProvider,
-            Consumer<FeatureProvider> afterSet,
+            Consumer<FeatureProviderStateManager> afterSet,
             Consumer<FeatureProvider> afterInit,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
@@ -188,7 +176,7 @@ class ProviderRepository {
                 openFeatureAPI.registerGlobalProvider(newProvider);
                 newStateManager = new FeatureProviderStateManager(newProvider);
                 // only run afterSet if new provider is not already attached
-                afterSet.accept(newProvider);
+                afterSet.accept(newStateManager);
             } else {
                 newStateManager = existing;
             }
@@ -268,8 +256,7 @@ class ProviderRepository {
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
             FeatureProviderStateManager oldManager) {
         try {
-            if (ProviderState.NOT_READY.equals(newManager.getState())) {
-                newManager.initialize(openFeatureAPI.getEvaluationContext(), domain);
+            if (newManager.initialize(openFeatureAPI.getEvaluationContext(), domain)) {
                 afterInit.accept(newManager.getProvider());
             }
             shutDownOld(oldManager, afterShutdown);

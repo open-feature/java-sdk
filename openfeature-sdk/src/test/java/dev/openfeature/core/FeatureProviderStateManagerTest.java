@@ -170,6 +170,15 @@ class FeatureProviderStateManagerTest {
         assertThat(wrapper.getState()).isEqualTo(ProviderState.FATAL);
     }
 
+    @SneakyThrows
+    @Test
+    void shouldInitializeEvenIfAnEventCameFirst() {
+        wrapper.onEmit(ProviderEvent.PROVIDER_STALE, null);
+        wrapper.initialize(null);
+        assertThat(testDelegate.initCalled.get()).isOne();
+        assertThat(wrapper.getState()).isEqualTo(ProviderState.STALE);
+    }
+
     static class TestDelegate extends EventProvider {
         private final AtomicInteger initCalled = new AtomicInteger();
         private final AtomicInteger shutdownCalled = new AtomicInteger();

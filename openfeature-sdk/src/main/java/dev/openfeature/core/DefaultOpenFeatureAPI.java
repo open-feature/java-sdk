@@ -166,45 +166,48 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
 
     @Override
     public void setProviderAndWait(FeatureProvider provider) throws OpenFeatureError {
-        try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
-            providerRepository.setProvider(
-                    provider,
-                    this::attachEventProvider,
-                    this::emitReady,
-                    this::detachEventProvider,
-                    this::emitErrorAndThrow,
-                    true);
-        }
+        currentProviderRepository()
+                .setProvider(
+                        provider,
+                        this::attachEventProvider,
+                        this::emitReady,
+                        this::detachEventProvider,
+                        this::emitErrorAndThrow,
+                        true);
     }
 
     @Override
     public void setProviderAndWait(String domain, FeatureProvider provider) throws OpenFeatureError {
-        try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
-            providerRepository.setProvider(
-                    domain,
-                    provider,
-                    this::attachEventProvider,
-                    this::emitReady,
-                    this::detachEventProvider,
-                    this::emitErrorAndThrow,
-                    true);
+        currentProviderRepository()
+                .setProvider(
+                        domain,
+                        provider,
+                        this::attachEventProvider,
+                        this::emitReady,
+                        this::detachEventProvider,
+                        this::emitErrorAndThrow,
+                        true);
+    }
+
+    /**
+     * For calls that wait for the initialization. They must not hold the lock while they wait, because a provider may
+     * emit an event in {@code initialize} and wait until it is processed.
+     */
+    private ProviderRepository currentProviderRepository() {
+        try (AutoCloseableLock ignored = lock.readLockAutoCloseable()) {
+            return providerRepository;
         }
     }
 
-    private void attachEventProvider(FeatureProvider provider) {
+    private void attachEventProvider(FeatureProviderStateManager stateManager) {
+        FeatureProvider provider = stateManager.getProvider();
         if (provider instanceof EventProvider) {
             // the event support of this moment: after a shutdown, events of old providers go nowhere
             final EventSupport currentEventSupport = eventSupport;
-            ((EventProvider) provider)
-                    .attach((event, details) ->
-                            currentEventSupport.processEmission(() -> processProviderEvent(provider, event, details)));
-        }
-    }
-
-    private void processProviderEvent(FeatureProvider provider, ProviderEvent event, ProviderEventDetails details) {
-        try (AutoCloseableLock ignored = lock.readLockAutoCloseable()) {
-            providerRepository.onProviderEvent(provider, event, details);
-            runHandlersForProvider(provider, event, details);
+            ((EventProvider) provider).attach((event, details) -> {
+                stateManager.onEmit(event, details);
+                return currentEventSupport.processEmission(() -> runHandlersForProvider(provider, event, details));
+            });
         }
     }
 

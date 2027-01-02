@@ -41,13 +41,16 @@ public abstract class EventProvider implements FeatureProvider {
     }
 
     /**
-     * Emit the specified {@link ProviderEvent}. Never blocks, so it can be called from anywhere, including
-     * {@link #initialize(EvaluationContext)}.
+     * Emit the specified {@link ProviderEvent}. The state of the provider changes at once, event handlers run on
+     * threads of the SDK.
+     *
+     * <p>This can be called from anywhere, including {@link #initialize(EvaluationContext)}. A state set by an event
+     * during the initialization is kept if the initialization ends normally; if it fails, the failure sets the state.
      *
      * @param event   The event type
      * @param details The details of the event
-     * @return completes when the SDK has processed the event. Don't wait for it in
-     *     {@link #initialize(EvaluationContext)}: events are processed after the initialization.
+     * @return completes when the event is handed to the handlers. Waiting for it is safe in
+     *     {@link #initialize(EvaluationContext)} too.
      */
     public Awaitable emit(ProviderEvent event, ProviderEventDetails details) {
         ProviderEventListener current = listener.get();

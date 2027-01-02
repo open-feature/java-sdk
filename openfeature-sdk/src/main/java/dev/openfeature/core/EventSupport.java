@@ -144,10 +144,10 @@ class EventSupport {
     }
 
     /**
-     * Process an event a provider emitted. Runs on its own thread, because providers may emit while
-     * {@link dev.openfeature.api.FeatureProvider#initialize} is running and the API lock is held.
+     * Process an event a provider emitted. Runs on its own thread, because the thread of the provider must not wait
+     * for the API lock.
      *
-     * @param emission updates the provider state and runs the handlers
+     * @param emission runs the handlers
      * @return completes when the emission has been processed
      */
     public Awaitable processEmission(Runnable emission) {

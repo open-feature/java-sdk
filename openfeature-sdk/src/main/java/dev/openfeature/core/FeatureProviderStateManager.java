@@ -21,30 +21,37 @@ class FeatureProviderStateManager {
         this.delegate = delegate;
     }
 
-    public void initialize(EvaluationContext evaluationContext) throws Exception {
-        initialize(evaluationContext, null);
+    public boolean initialize(EvaluationContext evaluationContext) throws Exception {
+        return initialize(evaluationContext, null);
     }
 
-    public void initialize(EvaluationContext evaluationContext, String domain) throws Exception {
+    /**
+     * Initializes the provider unless that was already attempted. A state set by an event in the meantime is kept if
+     * the initialization ends normally.
+     *
+     * @return whether this call initialized the provider
+     */
+    public boolean initialize(EvaluationContext evaluationContext, String domain) throws Exception {
         if (isInitialized.getAndSet(true)) {
-            return;
+            return false;
         }
         try {
             delegate.initialize(evaluationContext, domain);
-            setState(ProviderState.READY);
         } catch (OpenFeatureError openFeatureError) {
             if (ErrorCode.PROVIDER_FATAL.equals(openFeatureError.getErrorCode())) {
                 setState(ProviderState.FATAL);
             } else {
                 setState(ProviderState.ERROR);
             }
-            isInitialized.set(false);
             throw openFeatureError;
         } catch (Exception e) {
             setState(ProviderState.ERROR);
-            isInitialized.set(false);
             throw e;
         }
+        if (state.compareAndSet(ProviderState.NOT_READY, ProviderState.READY)) {
+            logProviderStateTransition(ProviderState.NOT_READY, ProviderState.READY);
+        }
+        return true;
     }
 
     public void shutdown() {
@@ -70,17 +77,17 @@ class FeatureProviderStateManager {
     private void setState(ProviderState state) {
         ProviderState oldState = this.state.getAndSet(state);
         if (oldState != state) {
-            String providerName;
-            if (delegate.getMetadata() == null || delegate.getMetadata().name() == null) {
-                providerName = "unknown";
-            } else {
-                providerName = delegate.getMetadata().name();
-            }
-            logProviderStateTransition(providerName, oldState, state);
+            logProviderStateTransition(oldState, state);
         }
     }
 
-    private void logProviderStateTransition(String providerName, ProviderState oldState, ProviderState newState) {
+    private void logProviderStateTransition(ProviderState oldState, ProviderState newState) {
+        String providerName;
+        if (delegate.getMetadata() == null || delegate.getMetadata().name() == null) {
+            providerName = "unknown";
+        } else {
+            providerName = delegate.getMetadata().name();
+        }
         var logMessage = "Provider {} transitioned from state {} to state {}";
         if (ProviderState.FATAL.equals(newState) || ProviderState.ERROR.equals(newState)) {
             log.error(logMessage, providerName, oldState, newState);

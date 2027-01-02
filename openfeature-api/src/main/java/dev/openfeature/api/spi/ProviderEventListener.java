@@ -13,12 +13,12 @@ public interface ProviderEventListener {
 
     /**
      * Called on the thread that emits the event, which may be inside
-     * {@link dev.openfeature.api.FeatureProvider#initialize}. Implementations must not block and must run
-     * event handlers on threads of their own.
+     * {@link dev.openfeature.api.FeatureProvider#initialize}. Implementations must not block, must run
+     * event handlers on threads of their own, and must complete the result without waiting for the initialization.
      *
      * @param event   the event type
      * @param details the details of the event
-     * @return completes when the SDK has taken the event into account
+     * @return completes when the event is handed to the handlers
      */
     Awaitable onEvent(ProviderEvent event, ProviderEventDetails details);
 }

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
@@ -258,7 +259,7 @@ class ProviderRepositoryTest {
             @DisplayName("should run afterSet, afterInit, afterShutdown on successful set/init")
             @SuppressWarnings("unchecked")
             void shouldRunLambdasOnSuccessful() {
-                Consumer<FeatureProvider> afterSet = mock(Consumer.class);
+                Consumer<FeatureProviderStateManager> afterSet = mock(Consumer.class);
                 Consumer<FeatureProvider> afterInit = mock(Consumer.class);
                 Consumer<FeatureProvider> afterShutdown = mock(Consumer.class);
                 BiConsumer<FeatureProvider, OpenFeatureError> afterError = mock(BiConsumer.class);
@@ -269,7 +270,8 @@ class ProviderRepositoryTest {
 
                 setFeatureProvider(featureProvider1, afterSet, afterInit, afterShutdown, afterError);
                 setFeatureProvider(featureProvider2);
-                verify(afterSet, timeout(TIMEOUT)).accept(featureProvider1);
+                verify(afterSet, timeout(TIMEOUT))
+                        .accept(argThat(manager -> manager.getProvider() == featureProvider1));
                 verify(afterInit, timeout(TIMEOUT)).accept(featureProvider1);
                 verify(afterShutdown, timeout(TIMEOUT)).accept(oldProvider);
                 verify(afterError, never()).accept(any(), any());
@@ -279,7 +281,7 @@ class ProviderRepositoryTest {
             @DisplayName("should run afterSet, afterError on unsuccessful set/init")
             @SuppressWarnings("unchecked")
             void shouldRunLambdasOnError() throws Exception {
-                Consumer<FeatureProvider> afterSet = mock(Consumer.class);
+                Consumer<FeatureProviderStateManager> afterSet = mock(Consumer.class);
                 Consumer<FeatureProvider> afterInit = mock(Consumer.class);
                 Consumer<FeatureProvider> afterShutdown = mock(Consumer.class);
                 BiConsumer<FeatureProvider, OpenFeatureError> afterError = mock(BiConsumer.class);
@@ -287,7 +289,8 @@ class ProviderRepositoryTest {
                 FeatureProvider errorFeatureProvider = createMockedErrorProvider();
 
                 setFeatureProvider(errorFeatureProvider, afterSet, afterInit, afterShutdown, afterError);
-                verify(afterSet, timeout(TIMEOUT)).accept(errorFeatureProvider);
+                verify(afterSet, timeout(TIMEOUT))
+                        .accept(argThat(manager -> manager.getProvider() == errorFeatureProvider));
                 verify(afterInit, never()).accept(any());
                 ;
                 verify(afterError, timeout(TIMEOUT)).accept(eq(errorFeatureProvider), any());
@@ -511,7 +514,7 @@ class ProviderRepositoryTest {
 
     private void setFeatureProvider(
             FeatureProvider provider,
-            Consumer<FeatureProvider> afterSet,
+            Consumer<FeatureProviderStateManager> afterSet,
             Consumer<FeatureProvider> afterInit,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError) {
@@ -532,7 +535,7 @@ class ProviderRepositoryTest {
         });
     }
 
-    private Consumer<FeatureProvider> mockAfterSet() {
+    private Consumer<FeatureProviderStateManager> mockAfterSet() {
         return fp -> {};
     }
 
