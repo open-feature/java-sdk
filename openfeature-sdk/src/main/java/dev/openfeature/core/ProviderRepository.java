@@ -261,16 +261,10 @@ class ProviderRepository {
             }
             shutDownOld(oldManager, afterShutdown);
         } catch (OpenFeatureError e) {
-            log.error(
-                    "Exception when initializing feature provider {}",
-                    newManager.getProvider().getClass().getName(),
-                    e);
+            log.error("Exception when initializing feature provider {}", ProviderNames.of(newManager.getProvider()), e);
             afterError.accept(newManager.getProvider(), e);
         } catch (Exception e) {
-            log.error(
-                    "Exception when initializing feature provider {}",
-                    newManager.getProvider().getClass().getName(),
-                    e);
+            log.error("Exception when initializing feature provider {}", ProviderNames.of(newManager.getProvider()), e);
             afterError.accept(newManager.getProvider(), new GeneralError(e));
         }
     }
@@ -311,20 +305,14 @@ class ProviderRepository {
                 try {
                     provider.shutdown();
                 } catch (Exception e) {
-                    log.error(
-                            "Exception when shutting down feature provider {}",
-                            provider.getClass().getName(),
-                            e);
+                    log.error("Exception when shutting down feature provider {}", ProviderNames.of(provider), e);
                 }
             });
         } catch (java.util.concurrent.RejectedExecutionException e) {
             try {
                 provider.shutdown();
             } catch (Exception ex) {
-                log.error(
-                        "Exception when shutting down feature provider {}",
-                        provider.getClass().getName(),
-                        ex);
+                log.error("Exception when shutting down feature provider {}", ProviderNames.of(provider), ex);
             }
         }
     }

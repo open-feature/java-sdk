@@ -284,7 +284,7 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
             DefaultOpenFeatureAPI existing = GLOBAL_PROVIDER_REGISTRY.get(provider);
             if (existing != null && existing != this) {
                 throw new IllegalStateException("Provider "
-                        + provider.getClass().getName()
+                        + ProviderNames.of(provider)
                         + " is already registered with another API instance. "
                         + "A provider SHOULD NOT be bound to more than one API instance "
                         + "simultaneously (spec requirement 1.8.4).");

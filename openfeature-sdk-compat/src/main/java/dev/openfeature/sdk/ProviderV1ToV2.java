@@ -53,7 +53,7 @@ final class ProviderV1ToV2 extends dev.openfeature.api.EventProvider {
 
     @Override
     public dev.openfeature.api.Metadata getMetadata() {
-        return MetadataV1ToV2.of(provider.getMetadata());
+        return MetadataV1ToV2.of(provider);
     }
 
     @Override

@@ -186,4 +186,29 @@ class LegacyProviderSingeltonTest {
         assertThat(legacyApi.getProvider("legacy")).isSameAs(provider);
         assertThat(api.getProviderMetadata("legacy").name()).isEqualTo("recording");
     }
+
+    @Test
+    void isNamedInMessages() {
+        legacyApi.setProviderAndWait("legacy", provider);
+        dev.openfeature.sdk.OpenFeatureAPI other = dev.openfeature.sdk.OpenFeatureAPI.createIsolated();
+
+        assertThatThrownBy(() -> other.setProvider(provider))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Provider recording is already registered");
+    }
+
+    @Test
+    void isNamedByItsClassWithoutMetadata() {
+        RecordingProvider nameless = new RecordingProvider() {
+            @Override
+            public dev.openfeature.sdk.Metadata getMetadata() {
+                return null;
+            }
+        };
+        legacyApi.setProviderAndWait("legacy", nameless);
+
+        assertThat(api.getProviderMetadata("legacy").name())
+                .isEqualTo(nameless.getClass().getName());
+        assertThat(legacyApi.getProviderMetadata("legacy")).isNull();
+    }
 }

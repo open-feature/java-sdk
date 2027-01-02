@@ -110,7 +110,7 @@ class HookSupport {
                 log.error(
                         "Unhandled exception when running {} hook {} (only 'after' hooks should throw)",
                         "error",
-                        hook.getClass(),
+                        hook,
                         e);
             }
         }
@@ -135,7 +135,7 @@ class HookSupport {
                 log.error(
                         "Unhandled exception when running {} hook {} (only 'after' hooks should throw)",
                         "finally",
-                        hook.getClass(),
+                        hook,
                         e);
             }
         }

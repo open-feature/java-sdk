@@ -6,13 +6,23 @@ package dev.openfeature.sdk;
  */
 final class MetadataV1ToV2 implements dev.openfeature.api.Metadata {
     private final Metadata metadata;
+    private final String fallbackName;
 
-    private MetadataV1ToV2(Metadata metadata) {
+    private MetadataV1ToV2(Metadata metadata, String fallbackName) {
         this.metadata = metadata;
+        this.fallbackName = fallbackName;
+    }
+
+    /**
+     * Returns the metadata of a provider. Without metadata, the 2.0 engine sees the class of the provider as its name
+     * instead of the class of the adapter.
+     */
+    static dev.openfeature.api.Metadata of(FeatureProvider provider) {
+        return new MetadataV1ToV2(provider.getMetadata(), provider.getClass().getName());
     }
 
     static dev.openfeature.api.Metadata of(Metadata metadata) {
-        return metadata == null ? null : new MetadataV1ToV2(metadata);
+        return metadata == null ? null : new MetadataV1ToV2(metadata, null);
     }
 
     static Metadata toV1(dev.openfeature.api.Metadata metadata) {
@@ -24,6 +34,6 @@ final class MetadataV1ToV2 implements dev.openfeature.api.Metadata {
 
     @Override
     public String name() {
-        return metadata.getName();
+        return metadata == null || metadata.getName() == null ? fallbackName : metadata.getName();
     }
 }

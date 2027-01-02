@@ -82,12 +82,7 @@ class FeatureProviderStateManager {
     }
 
     private void logProviderStateTransition(ProviderState oldState, ProviderState newState) {
-        String providerName;
-        if (delegate.getMetadata() == null || delegate.getMetadata().name() == null) {
-            providerName = "unknown";
-        } else {
-            providerName = delegate.getMetadata().name();
-        }
+        String providerName = ProviderNames.of(delegate);
         var logMessage = "Provider {} transitioned from state {} to state {}";
         if (ProviderState.FATAL.equals(newState) || ProviderState.ERROR.equals(newState)) {
             log.error(logMessage, providerName, oldState, newState);
