@@ -1,5 +1,6 @@
 package dev.openfeature.core.e2e;
 
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.Hook;
@@ -38,7 +39,7 @@ public class MockHook implements Hook {
     }
 
     @Override
-    public void error(HookContext ctx, Exception error, Map hints) {
+    public void error(HookContext ctx, ErrorDetails error, Map hints) {
         errorCalled = true;
     }
 

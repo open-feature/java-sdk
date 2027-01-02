@@ -35,10 +35,10 @@ public interface Hook<T> {
      * Run when evaluation encounters an error. This will always run. Errors thrown will be swallowed.
      *
      * @param ctx   Information about the particular flag evaluation
-     * @param error The exception that was thrown.
+     * @param error What went wrong. Contains an exception only if one was thrown.
      * @param hints An immutable mapping of data for users to communicate to the hooks.
      */
-    default void error(HookContext<T> ctx, Exception error, Map<String, Object> hints) {}
+    default void error(HookContext<T> ctx, ErrorDetails<T> error, Map<String, Object> hints) {}
 
     /**
      * Run after flag evaluation, including any error processing. This will always run. Errors will be swallowed.

@@ -134,16 +134,44 @@ final class ToV2 {
         if (error.getCause() instanceof dev.openfeature.api.exceptions.OpenFeatureError) {
             return (dev.openfeature.api.exceptions.OpenFeatureError) error.getCause();
         }
+        String message = error.getMessage();
         // errors are user-implemented and may have no code
-        ErrorCode code = error.getErrorCode() == null ? ErrorCode.GENERAL : error.getErrorCode();
-        dev.openfeature.api.exceptions.OpenFeatureError converted = code == ErrorCode.PROVIDER_FATAL
-                ? new dev.openfeature.api.exceptions.FatalError(error.getMessage(), error)
-                : dev.openfeature.core.internal.ExceptionUtils.instantiateErrorByErrorCode(
-                        of(code), error.getMessage());
-        if (converted.getCause() == null) {
-            converted.initCause(error);
+        switch (error.getErrorCode() == null ? ErrorCode.GENERAL : error.getErrorCode()) {
+            case FLAG_NOT_FOUND:
+                return new dev.openfeature.api.exceptions.FlagNotFoundError(message, error);
+            case PARSE_ERROR:
+                return new dev.openfeature.api.exceptions.ParseError(message, error);
+            case TYPE_MISMATCH:
+                return new dev.openfeature.api.exceptions.TypeMismatchError(message, error);
+            case TARGETING_KEY_MISSING:
+                return new dev.openfeature.api.exceptions.TargetingKeyMissingError(message, error);
+            case INVALID_CONTEXT:
+                return new dev.openfeature.api.exceptions.InvalidContextError(message, error);
+            case PROVIDER_NOT_READY:
+                return new dev.openfeature.api.exceptions.ProviderNotReadyError(message, error);
+            case PROVIDER_FATAL:
+                return new dev.openfeature.api.exceptions.FatalError(message, error);
+            default:
+                return new dev.openfeature.api.exceptions.GeneralError(message, error);
         }
-        return converted;
+    }
+
+    /**
+     * Describes an exception 1.x code passes to the error stage of a 2.0 hook.
+     */
+    static dev.openfeature.api.ErrorDetails<Object> of(HookContext<Object> ctx, Exception exception) {
+        boolean hasCode =
+                exception instanceof OpenFeatureError && ((OpenFeatureError) exception).getErrorCode() != null;
+        return dev.openfeature.api.ErrorDetails.builder()
+                .details(dev.openfeature.api.FlagEvaluationDetails.builder()
+                        .flagKey(ctx.getFlagKey())
+                        .value(flagValue(ctx.getDefaultValue()))
+                        .reason(Reason.ERROR.toString())
+                        .errorCode(of(hasCode ? ((OpenFeatureError) exception).getErrorCode() : ErrorCode.GENERAL))
+                        .errorMessage(exception.getMessage())
+                        .build())
+                .exception(exception instanceof OpenFeatureError ? of((OpenFeatureError) exception) : exception)
+                .build();
     }
 
     static Map<String, dev.openfeature.api.Value> values(Map<String, Value> values) {

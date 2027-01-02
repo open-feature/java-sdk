@@ -1,5 +1,6 @@
 package dev.openfeature.sdk;
 
+import dev.openfeature.core.internal.ProviderStateMessages;
 import dev.openfeature.sdk.exceptions.ExceptionUtils;
 import dev.openfeature.sdk.exceptions.FatalError;
 import dev.openfeature.sdk.exceptions.OpenFeatureError;
@@ -130,6 +131,21 @@ final class ToV1 {
         return exception instanceof dev.openfeature.api.exceptions.OpenFeatureError
                 ? of((dev.openfeature.api.exceptions.OpenFeatureError) exception)
                 : exception;
+    }
+
+    /**
+     * Returns what a 1.x hook gets as error: the thrown exception, or one made from code and message as 1.x did it.
+     */
+    static Exception of(dev.openfeature.api.ErrorDetails<?> error) {
+        if (error.exception().isPresent()) {
+            return of(error.exception().get());
+        }
+        // 1.x made a GeneralError of this code if it came from the provider, and a FatalError if it came from its state
+        if (error.errorCode() == dev.openfeature.api.ErrorCode.PROVIDER_FATAL
+                && ProviderStateMessages.FATAL.equals(error.errorMessage())) {
+            return new FatalError(error.errorMessage());
+        }
+        return ExceptionUtils.instantiateErrorByErrorCode(of(error.errorCode()), error.errorMessage());
     }
 
     static OpenFeatureError of(dev.openfeature.api.exceptions.OpenFeatureError error) {

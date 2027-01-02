@@ -1,5 +1,6 @@
 package dev.openfeature.core;
 
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagValueType;
@@ -100,7 +101,7 @@ class HookSupport {
         }
     }
 
-    public void executeErrorHooks(HookSupportData data, Exception error) {
+    public <T> void executeErrorHooks(HookSupportData data, ErrorDetails<T> error) {
         for (Pair<Hook, HookContext> hookContextPair : data.getHooks()) {
             var hook = hookContextPair.getKey();
             var hookContext = hookContextPair.getValue();

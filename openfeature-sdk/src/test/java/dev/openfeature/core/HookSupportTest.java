@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagValueType;
@@ -117,7 +118,7 @@ class HookSupportTest implements HookFixtures {
                 hookSupportData, FlagEvaluationDetails.builder().build());
         assertHookData(testHook, "before", "after", "finallyAfter");
 
-        hookSupport.executeErrorHooks(hookSupportData, mock(Exception.class));
+        hookSupport.executeErrorHooks(hookSupportData, mock(ErrorDetails.class));
         assertHookData(testHook, "before", "after", "finallyAfter", "error");
     }
 
@@ -239,7 +240,7 @@ class HookSupportTest implements HookFixtures {
                 hookSupportData, FlagEvaluationDetails.builder().build());
         hookSupport.executeAfterAllHooks(
                 hookSupportData, FlagEvaluationDetails.builder().build());
-        hookSupport.executeErrorHooks(hookSupportData, mock(Exception.class));
+        hookSupport.executeErrorHooks(hookSupportData, mock(ErrorDetails.class));
     }
 
     private static void assertHookData(TestHookWithData testHook, String... expectedKeys) {

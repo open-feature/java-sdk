@@ -2,6 +2,8 @@ package dev.openfeature.core;
 
 import dev.openfeature.api.Client;
 import dev.openfeature.api.ClientMetadata;
+import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventDetails;
 import dev.openfeature.api.FeatureProvider;
@@ -16,10 +18,8 @@ import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.TrackingEventDetails;
 import dev.openfeature.api.Value;
-import dev.openfeature.api.exceptions.FatalError;
 import dev.openfeature.api.exceptions.GeneralError;
-import dev.openfeature.api.exceptions.ProviderNotReadyError;
-import dev.openfeature.core.internal.ExceptionUtils;
+import dev.openfeature.core.internal.ProviderStateMessages;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -181,27 +181,33 @@ class OpenFeatureClient implements Client {
 
             // "short circuit" if the provider is in NOT_READY or FATAL state
             if (ProviderState.NOT_READY.equals(state)) {
-                throw new ProviderNotReadyError("Provider not yet initialized");
-            }
-            if (ProviderState.FATAL.equals(state)) {
-                throw new FatalError("Provider is in an irrecoverable error state");
+                details = FailedEvaluation.withoutProvider(
+                        key, defaultValue, ErrorCode.PROVIDER_NOT_READY, ProviderStateMessages.NOT_READY);
+            } else if (ProviderState.FATAL.equals(state)) {
+                details = FailedEvaluation.withoutProvider(
+                        key, defaultValue, ErrorCode.PROVIDER_FATAL, ProviderStateMessages.FATAL);
+            } else {
+                var providerEval = (ProviderEvaluation<T>) createProviderEvaluation(
+                        type, key, defaultValue, provider, hookSupportData.getEvaluationContext());
+                details = FlagEvaluationDetails.from(providerEval, key);
+                if (details.errorCode() != null) {
+                    details = FailedEvaluation.withDefault(details, defaultValue);
+                }
             }
 
-            var providerEval = (ProviderEvaluation<T>)
-                    createProviderEvaluation(type, key, defaultValue, provider, hookSupportData.getEvaluationContext());
-
-            details = FlagEvaluationDetails.from(providerEval, key);
             if (details.errorCode() != null) {
-                var error = ExceptionUtils.instantiateErrorByErrorCode(details.errorCode(), details.errorMessage());
-                details = ErrorDetails.withDefault(details, defaultValue);
-                hookSupport.executeErrorHooks(hookSupportData, error);
+                hookSupport.executeErrorHooks(
+                        hookSupportData,
+                        ErrorDetails.<T>builder().details(details).build());
             } else {
                 hookSupport.executeAfterHooks(hookSupportData, details);
             }
         } catch (Exception e) {
-            details = ErrorDetails.of(key, details, defaultValue, e);
+            details = FailedEvaluation.of(key, details, defaultValue, e);
             if (hookSupportData.getHooks() != null) {
-                hookSupport.executeErrorHooks(hookSupportData, e);
+                hookSupport.executeErrorHooks(
+                        hookSupportData,
+                        ErrorDetails.<T>builder().details(details).exception(e).build());
             }
         } finally {
             if (hookSupportData.getHooks() != null) {

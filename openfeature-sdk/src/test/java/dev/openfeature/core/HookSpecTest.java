@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,6 +19,7 @@ import static org.mockito.Mockito.when;
 import dev.openfeature.api.BooleanHook;
 import dev.openfeature.api.Client;
 import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.FlagEvaluationDetails;
@@ -34,7 +34,6 @@ import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.Reason;
 import dev.openfeature.api.Value;
-import dev.openfeature.api.exceptions.FlagNotFoundError;
 import dev.openfeature.core.fixtures.HookFixtures;
 import dev.openfeature.core.testutils.testProvider.TestProvider;
 import java.util.ArrayList;
@@ -243,16 +242,17 @@ class HookSpecTest implements HookFixtures {
                 invocationCtx,
                 FlagEvaluationOptions.builder().hook(hook).build());
 
-        ArgumentCaptor<Exception> captor = ArgumentCaptor.forClass(Exception.class);
+        ArgumentCaptor<ErrorDetails<Boolean>> captor = ArgumentCaptor.forClass(ErrorDetails.class);
 
         verify(hook, times(1)).before(any(), any());
         verify(hook, times(1)).error(any(), captor.capture(), any());
         verify(hook, times(1)).finallyAfter(any(), any(), any());
         verify(hook, never()).after(any(), any(), any());
 
-        Exception exception = captor.getValue();
-        assertEquals(errorMessage, exception.getMessage());
-        assertInstanceOf(FlagNotFoundError.class, exception);
+        ErrorDetails<Boolean> error = captor.getValue();
+        assertEquals(errorMessage, error.errorMessage());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, error.errorCode());
+        assertTrue(error.exception().isEmpty());
     }
 
     @Specification(
@@ -299,7 +299,8 @@ class HookSpecTest implements HookFixtures {
                             }
 
                             @Override
-                            public void error(HookContext<Boolean> ctx, Exception error, Map<String, Object> hints) {
+                            public void error(
+                                    HookContext<Boolean> ctx, ErrorDetails<Boolean> error, Map<String, Object> hints) {
                                 evalOrder.add("provider error");
                             }
 
@@ -328,7 +329,7 @@ class HookSpecTest implements HookFixtures {
             }
 
             @Override
-            public void error(HookContext<Boolean> ctx, Exception error, Map<String, Object> hints) {
+            public void error(HookContext<Boolean> ctx, ErrorDetails<Boolean> error, Map<String, Object> hints) {
                 evalOrder.add("api error");
             }
 
@@ -354,7 +355,7 @@ class HookSpecTest implements HookFixtures {
             }
 
             @Override
-            public void error(HookContext<Boolean> ctx, Exception error, Map<String, Object> hints) {
+            public void error(HookContext<Boolean> ctx, ErrorDetails<Boolean> error, Map<String, Object> hints) {
                 evalOrder.add("client error");
             }
 
@@ -387,7 +388,8 @@ class HookSpecTest implements HookFixtures {
                             }
 
                             @Override
-                            public void error(HookContext<Boolean> ctx, Exception error, Map<String, Object> hints) {
+                            public void error(
+                                    HookContext<Boolean> ctx, ErrorDetails<Boolean> error, Map<String, Object> hints) {
                                 evalOrder.add("invocation error");
                             }
 
@@ -493,7 +495,7 @@ class HookSpecTest implements HookFixtures {
             }
 
             @Override
-            public void error(HookContext<Boolean> ctx, Exception error, Map<String, Object> hints) {
+            public void error(HookContext<Boolean> ctx, ErrorDetails<Boolean> error, Map<String, Object> hints) {
                 assertThatCode(() -> hints.put(hintKey, "changed value"))
                         .isInstanceOf(UnsupportedOperationException.class);
             }
@@ -650,7 +652,7 @@ class HookSpecTest implements HookFixtures {
                 FlagEvaluationOptions.builder().hook(hook).build());
 
         verify(hook).before(any(), any());
-        verify(hook).error(any(HookContext.class), any(Exception.class), any(Map.class));
+        verify(hook).error(any(HookContext.class), any(ErrorDetails.class), any(Map.class));
         verify(hook).finallyAfter(any(HookContext.class), any(FlagEvaluationDetails.class), any(Map.class));
     }
 

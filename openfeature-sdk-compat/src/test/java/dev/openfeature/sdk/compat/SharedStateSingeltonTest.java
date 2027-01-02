@@ -3,6 +3,7 @@ package dev.openfeature.sdk.compat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.HookContext;
 import dev.openfeature.api.OpenFeatureAPI;
@@ -21,12 +22,18 @@ import dev.openfeature.sdk.ImmutableTrackingEventDetails;
 import dev.openfeature.sdk.MutableContext;
 import dev.openfeature.sdk.ProviderState;
 import dev.openfeature.sdk.Value;
+import dev.openfeature.sdk.exceptions.ExceptionUtils;
+import dev.openfeature.sdk.exceptions.FatalError;
 import dev.openfeature.sdk.exceptions.FlagNotFoundError;
+import dev.openfeature.sdk.exceptions.ProviderNotReadyError;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -233,7 +240,7 @@ class SharedStateSingeltonTest {
     /** Records its stages, as a 2.0 hook. */
     private static class NewHook implements Hook<Object> {
         final List<String> stages = new ArrayList<>();
-        Exception error;
+        ErrorDetails<Object> error;
 
         @Override
         public Optional<dev.openfeature.api.EvaluationContext> before(
@@ -252,7 +259,7 @@ class SharedStateSingeltonTest {
         }
 
         @Override
-        public void error(HookContext<Object> ctx, Exception error, Map<String, Object> hints) {
+        public void error(HookContext<Object> ctx, ErrorDetails<Object> error, Map<String, Object> hints) {
             stages.add("error");
             this.error = error;
         }
@@ -278,7 +285,8 @@ class SharedStateSingeltonTest {
         hook.stages.clear();
         legacyClient.getStringValue("throws", "default", new ImmutableContext("user"));
         assertThat(hook.stages).containsExactly("before user", "error", "finally");
-        assertThat(hook.error).isInstanceOf(dev.openfeature.api.exceptions.FlagNotFoundError.class);
+        assertThat(hook.error.errorCode()).isEqualTo(dev.openfeature.api.ErrorCode.FLAG_NOT_FOUND);
+        assertThat(hook.error.exception()).containsInstanceOf(dev.openfeature.api.exceptions.FlagNotFoundError.class);
     }
 
     @Test
@@ -306,7 +314,8 @@ class SharedStateSingeltonTest {
 
         assertThat(result.orElseThrow().getTargetingKey()).isEqualTo("from-hook");
         assertThat(hook.stages).containsExactly("before user", "after kept value", "error", "finally");
-        assertThat(hook.error).isInstanceOf(dev.openfeature.api.exceptions.FlagNotFoundError.class);
+        assertThat(hook.error.errorCode()).isEqualTo(dev.openfeature.api.ErrorCode.FLAG_NOT_FOUND);
+        assertThat(hook.error.exception()).containsInstanceOf(dev.openfeature.api.exceptions.FlagNotFoundError.class);
         assertThat(seen).isEqualTo(legacyApi.getHooks().get(0));
     }
 
@@ -329,5 +338,110 @@ class SharedStateSingeltonTest {
         assertThatThrownBy(() -> seen.getStringEvaluation("flag", "default", new ImmutableContext()))
                 .isInstanceOf(dev.openfeature.sdk.exceptions.GeneralError.class)
                 .hasMessage("broken");
+    }
+
+    /** A 1.x and a 2.0 hook in the same evaluations. */
+    @Nested
+    class ErrorStageSideBySide {
+        private final LegacyHook legacyHook = new LegacyHook();
+        private final NewHook newHook = new NewHook();
+
+        @BeforeEach
+        void addHooks() {
+            legacyApi.addHooks(legacyHook);
+            api.addHooks(newHook);
+        }
+
+        @Test
+        void errorCodeReturnedByProvider() {
+            for (dev.openfeature.api.ErrorCode code : dev.openfeature.api.ErrorCode.values()) {
+                api.setProviderAndWait(resolving(() -> dev.openfeature.api.ProviderEvaluation.<String>builder()
+                        .errorCode(code)
+                        .errorMessage("message")
+                        .build()));
+
+                api.getClient().getStringValue("flag", "default");
+
+                assertThat(newHook.error.errorCode()).isEqualTo(code);
+                assertThat(newHook.error.exception()).isEmpty();
+                // 1.x makes the exception like this, also for PROVIDER_FATAL
+                assertThat(legacyHook.error)
+                        .isExactlyInstanceOf(
+                                ExceptionUtils.instantiateErrorByErrorCode(ErrorCode.valueOf(code.name()), "")
+                                        .getClass())
+                        .hasMessage("message")
+                        .hasNoCause();
+            }
+        }
+
+        @Test
+        void missingProvider() {
+            api.getClient().getStringValue("flag", "default");
+
+            assertThat(newHook.error.errorCode()).isEqualTo(dev.openfeature.api.ErrorCode.PROVIDER_NOT_READY);
+            assertThat(newHook.error.exception()).isEmpty();
+            assertThat(legacyHook.error)
+                    .isExactlyInstanceOf(ProviderNotReadyError.class)
+                    .hasMessage("Provider not yet initialized");
+        }
+
+        @Test
+        void providerThatFailedForGood() {
+            RecordingProvider failing = new RecordingProvider();
+            failing.failure = new FatalError("wrong key");
+            assertThatThrownBy(() -> legacyApi.setProviderAndWait(failing)).isSameAs(failing.failure);
+
+            api.getClient().getStringValue("flag", "default");
+
+            assertThat(newHook.error.errorCode()).isEqualTo(dev.openfeature.api.ErrorCode.PROVIDER_FATAL);
+            assertThat(newHook.error.exception()).isEmpty();
+            assertThat(legacyHook.error)
+                    .isExactlyInstanceOf(FatalError.class)
+                    .hasMessage("Provider is in an irrecoverable error state");
+        }
+
+        @Test
+        void exceptionThrownByProvider() {
+            RuntimeException thrown = new IllegalStateException("broken");
+            api.setProviderAndWait(resolving(() -> {
+                throw thrown;
+            }));
+
+            api.getClient().getStringValue("flag", "default");
+
+            assertThat(newHook.error.exception()).containsSame(thrown);
+            assertThat(legacyHook.error).isSameAs(thrown);
+        }
+
+        @Test
+        void exceptionThrownByHook() {
+            api.setProviderAndWait(provider);
+            RuntimeException thrown = new IllegalStateException("broken");
+            legacyApi.addHooks(new dev.openfeature.sdk.Hook<Object>() {
+                @Override
+                public void after(
+                        dev.openfeature.sdk.HookContext<Object> ctx,
+                        FlagEvaluationDetails<Object> details,
+                        Map<String, Object> hints) {
+                    throw thrown;
+                }
+            });
+
+            api.getClient().getStringValue("string", "default");
+
+            assertThat(newHook.error.exception()).containsSame(thrown);
+            assertThat(newHook.error.details().value()).isEqualTo("default");
+            assertThat(legacyHook.error).isSameAs(thrown);
+        }
+
+        private InMemoryProvider resolving(Supplier<dev.openfeature.api.ProviderEvaluation<String>> result) {
+            return new InMemoryProvider(Map.of()) {
+                @Override
+                public dev.openfeature.api.ProviderEvaluation<String> getStringEvaluation(
+                        String key, String defaultValue, dev.openfeature.api.EvaluationContext ctx) {
+                    return result.get();
+                }
+            };
+        }
     }
 }

@@ -1,13 +1,13 @@
 package dev.openfeature.core;
 
 import dev.openfeature.api.ClientMetadata;
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagValueType;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.ProviderEvaluation;
-import dev.openfeature.core.internal.ExceptionUtils;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -67,17 +67,18 @@ public final class MultiProviderHookExecutor {
             ProviderEvaluation<T> providerEvaluation = providerFunction.apply(provider, data.getEvaluationContext());
             details = FlagEvaluationDetails.from(providerEvaluation, key);
             if (details.errorCode() != null) {
-                Exception error =
-                        ExceptionUtils.instantiateErrorByErrorCode(details.errorCode(), details.errorMessage());
-                details = ErrorDetails.withDefault(details, defaultValue);
-                hookSupport.executeErrorHooks(data, error);
+                details = FailedEvaluation.withDefault(details, defaultValue);
+                hookSupport.executeErrorHooks(
+                        data, ErrorDetails.<T>builder().details(details).build());
             } else {
                 hookSupport.executeAfterHooks(data, details);
             }
             return providerEvaluation;
         } catch (Exception e) {
-            details = ErrorDetails.of(key, details, defaultValue, e);
-            hookSupport.executeErrorHooks(data, e);
+            details = FailedEvaluation.of(key, details, defaultValue, e);
+            hookSupport.executeErrorHooks(
+                    data,
+                    ErrorDetails.<T>builder().details(details).exception(e).build());
             throw e;
         } finally {
             // details is always set by now: from the evaluation on success, or the catch on failure

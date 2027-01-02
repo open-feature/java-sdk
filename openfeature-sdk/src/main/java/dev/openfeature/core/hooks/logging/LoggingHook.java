@@ -1,11 +1,10 @@
 package dev.openfeature.core.hooks.logging;
 
-import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.Hook;
 import dev.openfeature.api.HookContext;
-import dev.openfeature.api.exceptions.OpenFeatureError;
 import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -72,12 +71,13 @@ public class LoggingHook implements Hook<Object> {
     }
 
     @Override
-    public void error(HookContext<Object> hookContext, Exception error, Map<String, Object> hints) {
-        LoggingEventBuilder builder = log.atError().addKeyValue(ERROR_MESSAGE_KEY, error.getMessage());
+    public void error(HookContext<Object> hookContext, ErrorDetails<Object> error, Map<String, Object> hints) {
+        LoggingEventBuilder builder = log.atError();
         addCommonProps(builder, hookContext);
-        ErrorCode errorCode = error instanceof OpenFeatureError ? ((OpenFeatureError) error).getErrorCode() : null;
-        builder.addKeyValue(ERROR_CODE_KEY, errorCode);
-        builder.log("Error stage", error);
+        builder.addKeyValue(ERROR_MESSAGE_KEY, error.errorMessage());
+        builder.addKeyValue(ERROR_CODE_KEY, error.errorCode());
+        error.exception().ifPresent(builder::setCause);
+        builder.log("Error stage");
     }
 
     private void addCommonProps(LoggingEventBuilder builder, HookContext<Object> hookContext) {

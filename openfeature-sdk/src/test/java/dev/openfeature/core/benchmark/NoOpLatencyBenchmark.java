@@ -2,6 +2,7 @@ package dev.openfeature.core.benchmark;
 
 import dev.openfeature.api.BooleanHook;
 import dev.openfeature.api.Client;
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagEvaluationOptions;
 import dev.openfeature.api.HookContext;
@@ -47,7 +48,7 @@ public class NoOpLatencyBenchmark {
     private static final FlagEvaluationOptions ERROR_HOOK = FlagEvaluationOptions.builder()
             .hook(new BooleanHook() {
                 @Override
-                public void error(HookContext<Boolean> ctx, Exception error, Map<String, Object> hints) {}
+                public void error(HookContext<Boolean> ctx, ErrorDetails<Boolean> error, Map<String, Object> hints) {}
             })
             .build();
 

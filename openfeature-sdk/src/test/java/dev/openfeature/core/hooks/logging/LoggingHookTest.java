@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import dev.openfeature.api.ClientMetadata;
 import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.FlagValueType;
@@ -138,13 +139,14 @@ class LoggingHookTest {
     void errorLogsAllPropsExceptEvaluationContext() {
         LoggingHook hook = new LoggingHook();
         GeneralError error = new GeneralError(ERROR_MESSAGE);
-        hook.error(hookContext, error, null);
+        hook.error(hookContext, errorDetails(error), null);
 
         verify(logger).atError();
         verifyCommonProps(mockBuilder);
         verifyErrorProps(mockBuilder);
         verify(mockBuilder, never()).addKeyValue(anyString(), any(EvaluationContext.class));
-        verify(mockBuilder).log(argThat((String s) -> s.contains("Error")), any(Exception.class));
+        verify(mockBuilder).setCause(error);
+        verify(mockBuilder).log(argThat((String s) -> s.contains("Error")));
     }
 
     @SneakyThrows
@@ -152,13 +154,33 @@ class LoggingHookTest {
     void errorLogsAllPropsAndEvaluationContext() {
         LoggingHook hook = new LoggingHook(true);
         GeneralError error = new GeneralError(ERROR_MESSAGE);
-        hook.error(hookContext, error, null);
+        hook.error(hookContext, errorDetails(error), null);
 
         verify(logger).atError();
         verifyCommonProps(mockBuilder);
         verifyErrorProps(mockBuilder);
         verify(mockBuilder).addKeyValue(contains(LoggingHook.EVALUATION_CONTEXT_KEY), any(EvaluationContext.class));
-        verify(mockBuilder).log(argThat((String s) -> s.contains("Error")), any(Exception.class));
+        verify(mockBuilder).setCause(error);
+        verify(mockBuilder).log(argThat((String s) -> s.contains("Error")));
+    }
+
+    @Test
+    void errorWithoutExceptionLogsNoCause() {
+        new LoggingHook().error(hookContext, errorDetails(null), null);
+
+        verifyErrorProps(mockBuilder);
+        verify(mockBuilder, never()).setCause(any());
+        verify(mockBuilder).log(argThat((String s) -> s.contains("Error")));
+    }
+
+    private static ErrorDetails<Object> errorDetails(Exception exception) {
+        return ErrorDetails.builder()
+                .details(FlagEvaluationDetails.builder()
+                        .errorCode(ERROR_CODE)
+                        .errorMessage(ERROR_MESSAGE)
+                        .build())
+                .exception(exception)
+                .build();
     }
 
     private void verifyCommonProps(LoggingEventBuilder mockBuilder) {

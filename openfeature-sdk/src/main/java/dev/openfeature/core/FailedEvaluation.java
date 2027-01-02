@@ -8,9 +8,9 @@ import dev.openfeature.api.exceptions.OpenFeatureError;
 /**
  * Builds the {@link FlagEvaluationDetails} of evaluations that failed.
  */
-final class ErrorDetails {
+final class FailedEvaluation {
 
-    private ErrorDetails() {}
+    private FailedEvaluation() {}
 
     /**
      * Replaces the value of an evaluation the provider reported as failed.
@@ -40,6 +40,21 @@ final class ErrorDetails {
                 ? ((OpenFeatureError) exception).getErrorCode()
                 : ErrorCode.GENERAL;
         return build(flagKey, resolved, defaultValue, errorCode, exception.getMessage());
+    }
+
+    /**
+     * Describes an evaluation that did not ask the provider, because its state rules that out.
+     *
+     * @param flagKey      the key of the flag
+     * @param defaultValue the value to return
+     * @param errorCode    the error code for the state
+     * @param errorMessage the error message for the state
+     * @param <T>          the type of the flag
+     * @return the details with the default value and {@link Reason#ERROR}
+     */
+    static <T> FlagEvaluationDetails<T> withoutProvider(
+            String flagKey, T defaultValue, ErrorCode errorCode, String errorMessage) {
+        return build(flagKey, null, defaultValue, errorCode, errorMessage);
     }
 
     private static <T> FlagEvaluationDetails<T> build(

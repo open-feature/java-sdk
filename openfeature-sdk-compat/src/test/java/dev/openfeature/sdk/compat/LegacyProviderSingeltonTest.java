@@ -232,4 +232,28 @@ class LegacyProviderSingeltonTest {
         assertThat(details.errorCode()).isEqualTo(ErrorCode.GENERAL);
         assertThat(details.errorMessage()).isEqualTo("broken");
     }
+
+    @Test
+    void thrownErrorsKeepTheirCode() {
+        for (dev.openfeature.sdk.ErrorCode code : dev.openfeature.sdk.ErrorCode.values()) {
+            dev.openfeature.sdk.exceptions.OpenFeatureError thrown =
+                    new dev.openfeature.sdk.exceptions.OpenFeatureError("broken") {
+                        @Override
+                        public dev.openfeature.sdk.ErrorCode getErrorCode() {
+                            return code;
+                        }
+                    };
+            legacyApi.setProviderAndWait("legacy", new RecordingProvider() {
+                @Override
+                public dev.openfeature.sdk.ProviderEvaluation<String> getStringEvaluation(
+                        String key, String defaultValue, dev.openfeature.sdk.EvaluationContext ctx) {
+                    throw thrown;
+                }
+            });
+
+            FlagEvaluationDetails<String> details = client.getStringDetails("flag", "default");
+            assertThat(details.errorCode()).isEqualTo(ErrorCode.valueOf(code.name()));
+            assertThat(details.errorMessage()).isEqualTo("broken");
+        }
+    }
 }

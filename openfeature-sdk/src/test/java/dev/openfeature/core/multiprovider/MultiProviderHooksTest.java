@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import dev.openfeature.api.Client;
 import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FlagEvaluationDetails;
@@ -183,7 +184,7 @@ class MultiProviderHooksTest {
         }
 
         @Override
-        public void error(HookContext<String> ctx, Exception error, Map<String, Object> hints) {
+        public void error(HookContext<String> ctx, ErrorDetails<String> error, Map<String, Object> hints) {
             errorCount.incrementAndGet();
             assertEquals(providerName, ctx.hookData().get("provider"));
             lastHints = hints;

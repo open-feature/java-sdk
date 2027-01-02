@@ -3,14 +3,15 @@ package dev.openfeature.core;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.openfeature.api.ClientMetadata;
 import dev.openfeature.api.ErrorCode;
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
@@ -23,7 +24,6 @@ import dev.openfeature.api.Metadata;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.Reason;
 import dev.openfeature.api.Value;
-import dev.openfeature.api.exceptions.FlagNotFoundError;
 import dev.openfeature.api.exceptions.TypeMismatchError;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -160,7 +160,7 @@ class MultiProviderHookExecutorTest {
         AtomicBoolean errorHookCalled = new AtomicBoolean(false);
         Hook<String> throwingErrorHook = new Hook<String>() {
             @Override
-            public void error(HookContext<String> ctx, Exception error, Map<String, Object> hints) {
+            public void error(HookContext<String> ctx, ErrorDetails<String> error, Map<String, Object> hints) {
                 errorHookCalled.set(true);
                 throw new RuntimeException("error hook exploded");
             }
@@ -266,7 +266,7 @@ class MultiProviderHookExecutorTest {
 
     @Test
     void runsErrorStageWhenProviderReturnsAnErrorCodedEvaluation() {
-        AtomicReference<Exception> capturedError = new AtomicReference<>();
+        AtomicReference<ErrorDetails<String>> capturedError = new AtomicReference<>();
         AtomicReference<FlagEvaluationDetails<String>> capturedDetails = new AtomicReference<>();
         AtomicBoolean afterCalled = new AtomicBoolean(false);
         Hook<String> hook = new Hook<String>() {
@@ -277,7 +277,7 @@ class MultiProviderHookExecutorTest {
             }
 
             @Override
-            public void error(HookContext<String> ctx, Exception error, Map<String, Object> hints) {
+            public void error(HookContext<String> ctx, ErrorDetails<String> error, Map<String, Object> hints) {
                 capturedError.set(error);
             }
 
@@ -303,7 +303,9 @@ class MultiProviderHookExecutorTest {
 
         assertEquals(ErrorCode.FLAG_NOT_FOUND, result.errorCode());
         assertFalse(afterCalled.get(), "after() must not run for an error-coded evaluation");
-        assertInstanceOf(FlagNotFoundError.class, capturedError.get());
+        assertEquals(ErrorCode.FLAG_NOT_FOUND, capturedError.get().errorCode());
+        assertTrue(capturedError.get().exception().isEmpty());
+        assertSame(capturedDetails.get(), capturedError.get().details());
         assertEquals("fallback", capturedDetails.get().value());
         assertEquals(Reason.ERROR.toString(), capturedDetails.get().reason());
     }

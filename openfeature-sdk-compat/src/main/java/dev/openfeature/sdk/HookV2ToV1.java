@@ -41,10 +41,7 @@ final class HookV2ToV1 implements Hook<Object> {
 
     @Override
     public void error(HookContext<Object> ctx, Exception error, Map<String, Object> hints) {
-        Exception converted = error instanceof dev.openfeature.sdk.exceptions.OpenFeatureError
-                ? ToV2.of((dev.openfeature.sdk.exceptions.OpenFeatureError) error)
-                : error;
-        hook.error(contextToV2(ctx), converted, hints);
+        hook.error(contextToV2(ctx), ToV2.of(ctx, error), hints);
     }
 
     @Override

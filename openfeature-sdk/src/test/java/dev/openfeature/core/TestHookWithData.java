@@ -1,5 +1,6 @@
 package dev.openfeature.core;
 
+import dev.openfeature.api.ErrorDetails;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.FlagEvaluationDetails;
 import dev.openfeature.api.Hook;
@@ -34,7 +35,7 @@ class TestHookWithData implements Hook {
     }
 
     @Override
-    public void error(HookContext ctx, Exception error, Map hints) {
+    public void error(HookContext ctx, ErrorDetails error, Map hints) {
         ctx.hookData().set("error", value);
         hookData = ctx.hookData();
     }
