@@ -1,0 +1,452 @@
+# Recipes for moving code from OpenFeature Java 1.x to 2.0, see docs/migration-2.0.md
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: dev.openfeature.rewrite.MigrateTo2_0
+displayName: Migrate an application to OpenFeature Java 2.0
+description: >-
+  Moves code from dev.openfeature.sdk to dev.openfeature.api and the dependency to dev.openfeature:openfeature-sdk, which brings the API.
+recipeList:
+  - dev.openfeature.rewrite.MigrateSourcesTo2_0
+  - org.openrewrite.maven.ChangeDependencyGroupIdAndArtifactId:
+      oldGroupId: dev.openfeature
+      oldArtifactId: sdk
+      newGroupId: dev.openfeature
+      newArtifactId: openfeature-sdk
+      newVersion: ${project.version}
+  - org.openrewrite.gradle.ChangeDependency:
+      oldGroupId: dev.openfeature
+      oldArtifactId: sdk
+      newGroupId: dev.openfeature
+      newArtifactId: openfeature-sdk
+      newVersion: ${project.version}
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: dev.openfeature.rewrite.MigrateLibraryTo2_0
+displayName: Migrate a provider, a hook or another library to OpenFeature Java 2.0
+description: >-
+  Like MigrateTo2_0, but the dependency becomes dev.openfeature:openfeature-api, and tests get openfeature-sdk.
+recipeList:
+  - dev.openfeature.rewrite.MigrateSourcesTo2_0
+  - org.openrewrite.maven.ChangeDependencyGroupIdAndArtifactId:
+      oldGroupId: dev.openfeature
+      oldArtifactId: sdk
+      newGroupId: dev.openfeature
+      newArtifactId: openfeature-api
+      newVersion: ${project.version}
+  # the condition is checked before anything is changed, hence the 1.x names
+  - org.openrewrite.maven.AddDependency:
+      groupId: dev.openfeature
+      artifactId: openfeature-sdk
+      version: ${project.version}
+      scope: test
+      onlyIfUsing: dev.openfeature.sdk.OpenFeatureAPI
+  - org.openrewrite.maven.AddDependency:
+      groupId: dev.openfeature
+      artifactId: openfeature-sdk
+      version: ${project.version}
+      scope: test
+      onlyIfUsing: dev.openfeature.sdk.providers.memory.InMemoryProvider
+  - org.openrewrite.gradle.ChangeDependency:
+      oldGroupId: dev.openfeature
+      oldArtifactId: sdk
+      newGroupId: dev.openfeature
+      newArtifactId: openfeature-api
+      newVersion: ${project.version}
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: dev.openfeature.rewrite.MigrateSourcesTo2_0
+displayName: Move Java sources to the OpenFeature Java 2.0 API
+description: >-
+  Changes Java sources only, no build files. Comments starting with "OpenFeature 2.0:" mark what is left to do by hand.
+recipeList:
+  - dev.openfeature.rewrite.KeepSingleImports
+  - dev.openfeature.rewrite.UseBuilders
+  - dev.openfeature.rewrite.MarkManualSteps
+  - dev.openfeature.rewrite.MigrateErrorHooks
+  - dev.openfeature.rewrite.MigrateInitialize
+  - dev.openfeature.rewrite.RenameBuilders
+  - dev.openfeature.rewrite.RenameAccessors
+  - dev.openfeature.rewrite.MoveStaticImports
+  - dev.openfeature.rewrite.ChangeTypes
+  # again, for imports of builders that ChangeType leaves when it takes a wildcard import apart
+  - dev.openfeature.rewrite.RenameBuilders
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: dev.openfeature.rewrite.RenameAccessors
+displayName: Name accessors as in records
+description: >-
+  getValue() becomes value() and so on, in calls, method references and implementations.
+recipeList:
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.BaseEvaluation getValue()'
+      newMethodName: value
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.BaseEvaluation getVariant()'
+      newMethodName: variant
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.BaseEvaluation getReason()'
+      newMethodName: reason
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.BaseEvaluation getErrorCode()'
+      newMethodName: errorCode
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.BaseEvaluation getErrorMessage()'
+      newMethodName: errorMessage
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.ProviderEvaluation getFlagMetadata()'
+      newMethodName: flagMetadata
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.FlagEvaluationDetails getFlagKey()'
+      newMethodName: flagKey
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.FlagEvaluationDetails getFlagMetadata()'
+      newMethodName: flagMetadata
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.ProviderEventDetails getFlagsChanged()'
+      newMethodName: flagsChanged
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.ProviderEventDetails getMessage()'
+      newMethodName: message
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.ProviderEventDetails getEventMetadata()'
+      newMethodName: eventMetadata
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.ProviderEventDetails getErrorCode()'
+      newMethodName: errorCode
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.EventDetails getDomain()'
+      newMethodName: domain
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.EventDetails getProviderName()'
+      newMethodName: providerName
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.HookContext getFlagKey()'
+      newMethodName: flagKey
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.HookContext getType()'
+      newMethodName: type
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.HookContext getDefaultValue()'
+      newMethodName: defaultValue
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.HookContext getCtx()'
+      newMethodName: ctx
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.HookContext getClientMetadata()'
+      newMethodName: clientMetadata
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.HookContext getProviderMetadata()'
+      newMethodName: providerMetadata
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.HookContext getHookData()'
+      newMethodName: hookData
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.Metadata getName()'
+      newMethodName: name
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.ClientMetadata getDomain()'
+      newMethodName: domain
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.ClientMetadata getName()'
+      newMethodName: domain
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.EvaluationEvent getName()'
+      newMethodName: name
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.EvaluationEvent getAttributes()'
+      newMethodName: attributes
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.FlagEvaluationOptions getHooks()'
+      newMethodName: hooks
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.FlagEvaluationOptions getHookHints()'
+      newMethodName: hookHints
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.multiprovider.MultiProviderEvaluation getProviderErrors()'
+      newMethodName: providerErrors
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.multiprovider.MultiProviderMetadata getOriginalMetadata()'
+      newMethodName: originalMetadata
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.multiprovider.ProviderError getProviderName()'
+      newMethodName: providerName
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.multiprovider.ProviderError getErrorCode()'
+      newMethodName: errorCode
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.multiprovider.ProviderError getErrorMessage()'
+      newMethodName: errorMessage
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.multiprovider.ProviderError getException()'
+      newMethodName: exception
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.providers.memory.Flag getVariants()'
+      newMethodName: variants
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.providers.memory.Flag getDefaultVariant()'
+      newMethodName: defaultVariant
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.providers.memory.Flag getContextEvaluator()'
+      newMethodName: contextEvaluator
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.providers.memory.Flag getFlagMetadata()'
+      newMethodName: flagMetadata
+      matchOverrides: true
+  - org.openrewrite.java.ChangeMethodName:
+      methodPattern: 'dev.openfeature.sdk.providers.memory.Flag isDisabled()'
+      newMethodName: disabled
+      matchOverrides: true
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: dev.openfeature.rewrite.ChangeTypes
+displayName: Move the types to their 2.0 packages
+description: >-
+  One entry per type and no whole packages, so that types without a successor stay as they are.
+recipeList:
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Awaitable
+      newFullyQualifiedTypeName: dev.openfeature.api.Awaitable
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.BaseEvaluation
+      newFullyQualifiedTypeName: dev.openfeature.api.BaseEvaluation
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.BooleanHook
+      newFullyQualifiedTypeName: dev.openfeature.api.BooleanHook
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Client
+      newFullyQualifiedTypeName: dev.openfeature.api.Client
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ClientMetadata
+      newFullyQualifiedTypeName: dev.openfeature.api.ClientMetadata
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.DoubleHook
+      newFullyQualifiedTypeName: dev.openfeature.api.DoubleHook
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ErrorCode
+      newFullyQualifiedTypeName: dev.openfeature.api.ErrorCode
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.EvaluationContext
+      newFullyQualifiedTypeName: dev.openfeature.api.EvaluationContext
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.EvaluationEvent
+      newFullyQualifiedTypeName: dev.openfeature.api.EvaluationEvent
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.EventBus
+      newFullyQualifiedTypeName: dev.openfeature.api.EventBus
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.EventDetails
+      newFullyQualifiedTypeName: dev.openfeature.api.EventDetails
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.EventProvider
+      newFullyQualifiedTypeName: dev.openfeature.api.EventProvider
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.FeatureProvider
+      newFullyQualifiedTypeName: dev.openfeature.api.FeatureProvider
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Features
+      newFullyQualifiedTypeName: dev.openfeature.api.Features
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.FlagEvaluationDetails
+      newFullyQualifiedTypeName: dev.openfeature.api.FlagEvaluationDetails
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.FlagEvaluationOptions
+      newFullyQualifiedTypeName: dev.openfeature.api.FlagEvaluationOptions
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.FlagValueType
+      newFullyQualifiedTypeName: dev.openfeature.api.FlagValueType
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Hook
+      newFullyQualifiedTypeName: dev.openfeature.api.Hook
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.HookContext
+      newFullyQualifiedTypeName: dev.openfeature.api.HookContext
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.HookData
+      newFullyQualifiedTypeName: dev.openfeature.api.HookData
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ImmutableContext
+      newFullyQualifiedTypeName: dev.openfeature.api.ImmutableContext
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ImmutableMetadata
+      newFullyQualifiedTypeName: dev.openfeature.api.ImmutableMetadata
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ImmutableStructure
+      newFullyQualifiedTypeName: dev.openfeature.api.ImmutableStructure
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ImmutableTrackingEventDetails
+      newFullyQualifiedTypeName: dev.openfeature.api.ImmutableTrackingEventDetails
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.IntegerHook
+      newFullyQualifiedTypeName: dev.openfeature.api.IntegerHook
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.LongHook
+      newFullyQualifiedTypeName: dev.openfeature.api.LongHook
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Metadata
+      newFullyQualifiedTypeName: dev.openfeature.api.Metadata
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.MutableContext
+      newFullyQualifiedTypeName: dev.openfeature.api.MutableContext
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.MutableStructure
+      newFullyQualifiedTypeName: dev.openfeature.api.MutableStructure
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.MutableTrackingEventDetails
+      newFullyQualifiedTypeName: dev.openfeature.api.MutableTrackingEventDetails
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ObjectHook
+      newFullyQualifiedTypeName: dev.openfeature.api.ObjectHook
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.OpenFeatureAPI
+      newFullyQualifiedTypeName: dev.openfeature.api.OpenFeatureAPI
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ProviderEvaluation
+      newFullyQualifiedTypeName: dev.openfeature.api.ProviderEvaluation
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ProviderEvent
+      newFullyQualifiedTypeName: dev.openfeature.api.ProviderEvent
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ProviderEventDetails
+      newFullyQualifiedTypeName: dev.openfeature.api.ProviderEventDetails
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ProviderState
+      newFullyQualifiedTypeName: dev.openfeature.api.ProviderState
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Reason
+      newFullyQualifiedTypeName: dev.openfeature.api.Reason
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.StringHook
+      newFullyQualifiedTypeName: dev.openfeature.api.StringHook
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Structure
+      newFullyQualifiedTypeName: dev.openfeature.api.Structure
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Telemetry
+      newFullyQualifiedTypeName: dev.openfeature.api.Telemetry
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Tracking
+      newFullyQualifiedTypeName: dev.openfeature.api.Tracking
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.TrackingEventDetails
+      newFullyQualifiedTypeName: dev.openfeature.api.TrackingEventDetails
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.TransactionContextPropagator
+      newFullyQualifiedTypeName: dev.openfeature.api.TransactionContextPropagator
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.Value
+      newFullyQualifiedTypeName: dev.openfeature.api.Value
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.FatalError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.FatalError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.FlagNotFoundError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.FlagNotFoundError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.GeneralError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.GeneralError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.InvalidContextError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.InvalidContextError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.OpenFeatureError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.OpenFeatureError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.OpenFeatureErrorWithoutStacktrace
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.OpenFeatureErrorWithoutStacktrace
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.ParseError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.ParseError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.ProviderNotReadyError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.ProviderNotReadyError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.TargetingKeyMissingError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.TargetingKeyMissingError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.TypeMismatchError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.TypeMismatchError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.exceptions.ValueNotConvertableError
+      newFullyQualifiedTypeName: dev.openfeature.api.exceptions.ValueNotConvertableError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.MultiProviderHookExecutor
+      newFullyQualifiedTypeName: dev.openfeature.core.MultiProviderHookExecutor
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.NoOpProvider
+      newFullyQualifiedTypeName: dev.openfeature.core.NoOpProvider
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.NoOpTransactionContextPropagator
+      newFullyQualifiedTypeName: dev.openfeature.core.NoOpTransactionContextPropagator
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.ThreadLocalTransactionContextPropagator
+      newFullyQualifiedTypeName: dev.openfeature.core.ThreadLocalTransactionContextPropagator
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.hooks.logging.LoggingHook
+      newFullyQualifiedTypeName: dev.openfeature.core.hooks.logging.LoggingHook
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.multiprovider.FirstMatchStrategy
+      newFullyQualifiedTypeName: dev.openfeature.core.multiprovider.FirstMatchStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.multiprovider.FirstSuccessfulStrategy
+      newFullyQualifiedTypeName: dev.openfeature.core.multiprovider.FirstSuccessfulStrategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.multiprovider.MultiProvider
+      newFullyQualifiedTypeName: dev.openfeature.core.multiprovider.MultiProvider
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.multiprovider.MultiProviderEvaluation
+      newFullyQualifiedTypeName: dev.openfeature.core.multiprovider.MultiProviderEvaluation
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.multiprovider.MultiProviderMetadata
+      newFullyQualifiedTypeName: dev.openfeature.core.multiprovider.MultiProviderMetadata
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.multiprovider.ProviderError
+      newFullyQualifiedTypeName: dev.openfeature.core.multiprovider.ProviderError
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.multiprovider.Strategy
+      newFullyQualifiedTypeName: dev.openfeature.core.multiprovider.Strategy
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.providers.memory.ContextEvaluator
+      newFullyQualifiedTypeName: dev.openfeature.core.providers.memory.ContextEvaluator
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.providers.memory.Flag
+      newFullyQualifiedTypeName: dev.openfeature.core.providers.memory.Flag
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: dev.openfeature.sdk.providers.memory.InMemoryProvider
+      newFullyQualifiedTypeName: dev.openfeature.core.providers.memory.InMemoryProvider

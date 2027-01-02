@@ -6,44 +6,44 @@
 
     <!-- I'm reasonably confident that the singleton pattern isn't exposing internal representation -->
     <And>
-        <Class name="dev.openfeature.sdk.OpenFeatureAPI"/>
+        <Class name="dev.openfeature.core.DefaultOpenFeatureAPI"/>
         <Bug pattern="MS_EXPOSE_REP"/>
     </And>
     <!-- evaluation context and hooks are mutable if mutable impl is used -->
     <And>
-        <Class name="dev.openfeature.sdk.OpenFeatureClient"/>
+        <Class name="dev.openfeature.core.OpenFeatureClient"/>
         <Bug pattern="EI_EXPOSE_REP"/>
     </And>
     <And>
-        <Class name="dev.openfeature.sdk.OpenFeatureClient"/>
+        <Class name="dev.openfeature.core.OpenFeatureClient"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </And>
     <And>
-        <Class name="dev.openfeature.sdk.OpenFeatureAPI"/>
+        <Class name="dev.openfeature.core.DefaultOpenFeatureAPI"/>
         <Bug pattern="EI_EXPOSE_REP"/>
     </And>
     <And>
-        <Class name="dev.openfeature.sdk.OpenFeatureAPI"/>
+        <Class name="dev.openfeature.core.DefaultOpenFeatureAPI"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </And>
     <And>
         Added in spotbugs 4.8.0 - EventProvider shares a name with something from the standard lib (confusing), but change would be breaking
-        <Class name="dev.openfeature.sdk.EventProvider"/>
+        <Class name="dev.openfeature.api.EventProvider"/>
         <Bug pattern="PI_DO_NOT_REUSE_PUBLIC_IDENTIFIERS_CLASS_NAMES"/>
     </And>
     <And>
         Added in spotbugs 4.8.0 - Metadata shares a name with something from the standard lib (confusing), but change would be breaking
-        <Class name="dev.openfeature.sdk.Metadata"/>
+        <Class name="dev.openfeature.api.Metadata"/>
         <Bug pattern="PI_DO_NOT_REUSE_PUBLIC_IDENTIFIERS_CLASS_NAMES"/>
     </And>
     <And>
         Added in spotbugs 4.8.0 - Reason shares a name with something from the standard lib (confusing), but change would be breaking
-        <Class name="dev.openfeature.sdk.Reason"/>
+        <Class name="dev.openfeature.api.Reason"/>
         <Bug pattern="PI_DO_NOT_REUSE_PUBLIC_IDENTIFIERS_CLASS_NAMES"/>
     </And>
     <And>
         Added in spotbugs 4.8.0 - FlagValueType.STRING shares a name with something from the standard lib (confusing), but change would be breaking
-        <Class name="dev.openfeature.sdk.FlagValueType"/>
+        <Class name="dev.openfeature.api.FlagValueType"/>
         <Bug pattern="PI_DO_NOT_REUSE_PUBLIC_IDENTIFIERS_FIELD_NAMES"/>
     </And>
 

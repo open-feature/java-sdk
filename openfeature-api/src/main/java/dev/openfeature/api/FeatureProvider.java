@@ -1,0 +1,209 @@
+package dev.openfeature.api;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The interface implemented by upstream flag providers to resolve flags for
+ * their service.
+ *
+ * <p>A provider of this type has no start-up step and is ready as soon as it is registered. A provider that has to
+ * initialize itself, or has events to report, extends {@link EventProvider}.
+ */
+public interface FeatureProvider {
+
+    /** Maximum 64 bit integer losslessly representable as an IEEE-754 double: 2^53 - 1. */
+    long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
+
+    /**
+     * Returns provider-identifying metadata (typically the provider name).
+     *
+     * @return provider metadata
+     */
+    Metadata getMetadata();
+
+    /**
+     * Returns provider-defined hooks that run alongside API/client/invocation hooks during
+     * flag evaluation. Provider hooks are managed by the provider, not the application author.
+     *
+     * @return list of provider hooks; empty by default
+     */
+    default List<Hook> getProviderHooks() {
+        return new ArrayList<>();
+    }
+
+    /**
+     * Resolves a boolean flag value.
+     *
+     * @param key flag key
+     * @param defaultValue value to return in the {@link ProviderEvaluation} if resolution fails
+     * @param ctx merged evaluation context (may be empty, never {@code null})
+     * @return provider evaluation containing the resolved value or an error
+     */
+    ProviderEvaluation<Boolean> getBooleanEvaluation(String key, Boolean defaultValue, EvaluationContext ctx);
+
+    /**
+     * Resolves a string flag value.
+     *
+     * @param key flag key
+     * @param defaultValue value to return in the {@link ProviderEvaluation} if resolution fails
+     * @param ctx merged evaluation context (may be empty, never {@code null})
+     * @return provider evaluation containing the resolved value or an error
+     */
+    ProviderEvaluation<String> getStringEvaluation(String key, String defaultValue, EvaluationContext ctx);
+
+    /**
+     * Resolves a 32-bit integer flag value. For flags whose values may exceed
+     * {@link Integer#MAX_VALUE}, use {@link #getLongEvaluation} instead.
+     *
+     * @param key flag key
+     * @param defaultValue value to return in the {@link ProviderEvaluation} if resolution fails
+     * @param ctx merged evaluation context (may be empty, never {@code null})
+     * @return provider evaluation containing the resolved value or an error
+     */
+    ProviderEvaluation<Integer> getIntegerEvaluation(String key, Integer defaultValue, EvaluationContext ctx);
+
+    /**
+     * Resolves a double-precision floating-point flag value.
+     *
+     * @param key flag key
+     * @param defaultValue value to return in the {@link ProviderEvaluation} if resolution fails
+     * @param ctx merged evaluation context (may be empty, never {@code null})
+     * @return provider evaluation containing the resolved value or an error
+     */
+    ProviderEvaluation<Double> getDoubleEvaluation(String key, Double defaultValue, EvaluationContext ctx);
+
+    /**
+     * Resolves a 64-bit integer (Long) flag value.
+     *
+     * <p>The default implementation delegates to {@link #getDoubleEvaluation} and returns a
+     * {@link ProviderEvaluation} with {@link ErrorCode#TYPE_MISMATCH} for values outside the
+     * safe-integer range ({@code [-(2^53 - 1), 2^53 - 1]}) or non-integral doubles (NaN,
+     * +/-Infinity, fractional). Providers that natively support 64-bit integer flags should
+     * override this method.
+     *
+     * @param key flag key
+     * @param defaultValue value to return in the {@link ProviderEvaluation} if resolution fails
+     * @param ctx merged evaluation context (may be empty, never {@code null})
+     * @return provider evaluation containing the resolved value or an error
+     */
+    default ProviderEvaluation<Long> getLongEvaluation(String key, Long defaultValue, EvaluationContext ctx) {
+        if (defaultValue != null && !isWithinSafeRange(defaultValue)) {
+            return longError(
+                    defaultValue,
+                    "Default value " + defaultValue
+                            + " exceeds safe integer range [-(2^53 - 1), 2^53 - 1] for double-backed long evaluation");
+        }
+
+        Double doubleDefault = defaultValue == null ? null : (double) defaultValue;
+        ProviderEvaluation<Double> result = getDoubleEvaluation(key, doubleDefault, ctx);
+
+        Double boxed = result.value();
+        Long longValue;
+        if (boxed == null) {
+            longValue = defaultValue;
+        } else {
+            double value = boxed;
+            if (Double.isNaN(value) || Double.isInfinite(value)) {
+                return longError(defaultValue, "Cannot convert " + value + " to long", result);
+            }
+            if (value != Math.floor(value)) {
+                return longError(defaultValue, "Cannot convert fractional value " + value + " to long", result);
+            }
+            if (!isWithinSafeRange(value)) {
+                return longError(
+                        defaultValue,
+                        "Value " + value + " exceeds safe integer range [-(2^53 - 1), 2^53 - 1] for long",
+                        result);
+            }
+            longValue = (long) value;
+        }
+
+        return ProviderEvaluation.<Long>builder()
+                .value(longValue)
+                .reason(result.reason())
+                .variant(result.variant())
+                .errorCode(result.errorCode())
+                .errorMessage(result.errorMessage())
+                .flagMetadata(result.flagMetadata())
+                .build();
+    }
+
+    // avoid Math.abs; Math.abs(Long.MIN_VALUE) == Long.MIN_VALUE (two's-complement overflow)
+    private static boolean isWithinSafeRange(long value) {
+        return value >= -MAX_SAFE_INTEGER && value <= MAX_SAFE_INTEGER;
+    }
+
+    private static boolean isWithinSafeRange(double value) {
+        return value >= -(double) MAX_SAFE_INTEGER && value <= (double) MAX_SAFE_INTEGER;
+    }
+
+    private static ProviderEvaluation<Long> longError(Long defaultValue, String message) {
+        return ProviderEvaluation.<Long>builder()
+                .value(defaultValue)
+                .reason(Reason.ERROR.toString())
+                .errorCode(ErrorCode.TYPE_MISMATCH)
+                .errorMessage(message)
+                .build();
+    }
+
+    // preserve upstream metadata/variant; override with type error
+    private static ProviderEvaluation<Long> longError(
+            Long defaultValue, String message, ProviderEvaluation<Double> upstream) {
+        return ProviderEvaluation.<Long>builder()
+                .value(defaultValue)
+                .reason(Reason.ERROR.toString())
+                .errorCode(ErrorCode.TYPE_MISMATCH)
+                .errorMessage(message)
+                .variant(upstream.variant())
+                .flagMetadata(upstream.flagMetadata())
+                .build();
+    }
+
+    /**
+     * Resolves a structured (object) flag value. Values are wrapped in {@link Value} which can
+     * carry booleans, strings, numbers, structures, and lists.
+     *
+     * @param key flag key
+     * @param defaultValue value to return in the {@link ProviderEvaluation} if resolution fails
+     * @param ctx merged evaluation context (may be empty, never {@code null})
+     * @return provider evaluation containing the resolved value or an error
+     */
+    ProviderEvaluation<Value> getObjectEvaluation(String key, Value defaultValue, EvaluationContext ctx);
+
+    /**
+     * Returns whether this provider maintains state specific to a single domain that
+     * cannot be shared across domains.
+     *
+     * <p>
+     * Domain-scoped providers may only be bound to one domain within a single API
+     * instance.
+     * </p>
+     *
+     * @return {@code true} if this provider is domain-scoped
+     */
+    default boolean isDomainScoped() {
+        return false;
+    }
+
+    /**
+     * Called when a provider is about to be replaced or the SDK is shutting down. Providers can
+     * override this method if they have resources to release (background threads, connections,
+     * caches, etc.).
+     *
+     * <p>It is ok if the method is expensive; it is executed in the background. All runtime
+     * exceptions will be caught and logged.
+     */
+    default void shutdown() {
+        // Intentionally left blank
+    }
+
+    /**
+     * Feature provider implementations can opt in for to support Tracking by implementing this method.
+     *
+     * @param eventName The name of the tracking event
+     * @param context   Evaluation context used in flag evaluation (Optional)
+     * @param details   Data pertinent to a particular tracking event (Optional)
+     */
+    default void track(String eventName, EvaluationContext context, TrackingEventDetails details) {}
+}

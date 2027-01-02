@@ -4,8 +4,16 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>dev.openfeature</groupId>
-    <artifactId>sdk</artifactId>
-    <version>1.23.0</version> <!--x-release-please-version -->
+    <artifactId>openfeature-java</artifactId>
+    <version>2.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>openfeature-api</module>
+        <module>openfeature-sdk</module>
+        <module>openfeature-sdk-compat</module>
+        <module>openfeature-rewrite</module>
+    </modules>
 
     <properties>
         <toolchain.jdk.version>[17,)</toolchain.jdk.version>
@@ -17,7 +25,6 @@
         <cel.version>0.12.0</cel.version>
         <!-- exclusion expression for e2e tests -->
         <testExclusions>**/e2e/*.java</testExclusions>
-        <module-name>${project.groupId}.${project.artifactId}</module-name>
         <skip.tests>false</skip.tests>
         <!-- this will throw an error if we use wrong apis -->
         <maven.compiler.release>11</maven.compiler.release>
@@ -25,7 +32,7 @@
         <org.mockito.agent.argline>-javaagent:${org.mockito.jar}</org.mockito.agent.argline>
     </properties>
 
-    <name>OpenFeature Java SDK</name>
+    <name>OpenFeature Java</name>
     <description>This is the Java implementation of OpenFeature, a vendor-agnostic abstraction library for evaluating
         feature flags.
     </description>
@@ -51,179 +58,122 @@
         <url>https://github.com/open-feature/java-sdk</url>
     </scm>
 
-    <dependencies>
-
-        <dependency>
-            <!-- compile-time annotation processor; not needed by consumers at runtime -->
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>1.18.48</version>
-            <scope>provided</scope>
-            <optional>true</optional>
-        </dependency>
-
-        <dependency>
-            <!-- used so that lombok can generate suppressions for spotbugs. It needs to find it on the relevant classpath -->
-            <!-- compile-time only; not needed by consumers at runtime -->
-            <groupId>com.github.spotbugs</groupId>
-            <artifactId>spotbugs</artifactId>
-            <version>4.10.5</version>
-            <scope>provided</scope>
-            <optional>true</optional>
-        </dependency>
-
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <version>2.0.20</version>
-        </dependency>
-
-        <!-- test -->
-        <dependency>
-            <groupId>com.tngtech.archunit</groupId>
-            <artifactId>archunit-junit5</artifactId>
-            <version>1.5.1</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-core</artifactId>
-            <version>${org.mockito.version}</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.assertj</groupId>
-            <artifactId>assertj-core</artifactId>
-            <version>3.27.7</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter-engine</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter-api</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter-params</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.junit.platform</groupId>
-            <artifactId>junit-platform-suite</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>io.cucumber</groupId>
-            <artifactId>cucumber-java</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>io.cucumber</groupId>
-            <artifactId>cucumber-junit-platform-engine</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>io.cucumber</groupId>
-            <artifactId>cucumber-picocontainer</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.simplify4u</groupId>
-            <artifactId>slf4j2-mock</artifactId>
-            <version>2.4.0</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.google.guava</groupId>
-            <artifactId>guava</artifactId>
-            <version>33.8.0-jre</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.awaitility</groupId>
-            <artifactId>awaitility</artifactId>
-            <version>4.4.1</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.openjdk.jmh</groupId>
-            <artifactId>jmh-core</artifactId>
-            <version>1.37</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-annotations</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>dev.cel</groupId>
-            <artifactId>compiler</artifactId>
-            <version>${cel.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>dev.cel</groupId>
-            <artifactId>runtime</artifactId>
-            <version>${cel.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>dev.cel</groupId>
-            <artifactId>common</artifactId>
-            <version>${cel.version}</version>
-            <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>com.vmlens</groupId>
-            <artifactId>api</artifactId>
-            <version>${com.vmlens.version}</version>
-            <scope>test</scope>
-        </dependency>
-
-    </dependencies>
-
     <dependencyManagement>
         <dependencies>
+
+            <dependency>
+                <groupId>dev.openfeature</groupId>
+                <artifactId>openfeature-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>dev.openfeature</groupId>
+                <artifactId>openfeature-sdk</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <!-- compile-time annotation processor; not needed by consumers at runtime -->
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>1.18.48</version>
+                <scope>provided</scope>
+                <optional>true</optional>
+            </dependency>
+
+            <dependency>
+                <!-- spotbugs annotations, also generated by lombok -->
+                <!-- compile-time only; not needed by consumers at runtime -->
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs</artifactId>
+                <version>4.10.5</version>
+                <scope>provided</scope>
+                <optional>true</optional>
+            </dependency>
+
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>2.0.20</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>1.5.1</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-core</artifactId>
+                <version>${org.mockito.version}</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.assertj</groupId>
+                <artifactId>assertj-core</artifactId>
+                <version>3.27.7</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.simplify4u</groupId>
+                <artifactId>slf4j2-mock</artifactId>
+                <version>2.4.0</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>33.8.0-jre</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.awaitility</groupId>
+                <artifactId>awaitility</artifactId>
+                <version>4.4.1</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>org.openjdk.jmh</groupId>
+                <artifactId>jmh-core</artifactId>
+                <version>1.37</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>dev.cel</groupId>
+                <artifactId>compiler</artifactId>
+                <version>${cel.version}</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>dev.cel</groupId>
+                <artifactId>runtime</artifactId>
+                <version>${cel.version}</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>dev.cel</groupId>
+                <artifactId>common</artifactId>
+                <version>${cel.version}</version>
+                <scope>test</scope>
+            </dependency>
+
+            <dependency>
+                <groupId>com.vmlens</groupId>
+                <artifactId>api</artifactId>
+                <version>${com.vmlens.version}</version>
+                <scope>test</scope>
+            </dependency>
 
             <!-- Start mockito workaround -->
             <!-- https://github.com/mockito/mockito/issues/3121 -->
@@ -270,6 +220,20 @@
     </dependencyManagement>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>com.vmlens</groupId>
+                    <artifactId>vmlens-maven-plugin</artifactId>
+                    <version>${com.vmlens.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.revapi</groupId>
+                    <artifactId>revapi-maven-plugin</artifactId>
+                    <version>0.15.1</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -303,7 +267,7 @@
                     <execution>
                         <phase>package</phase>
                         <goals>
-                            <goal>makeAggregateBom</goal>
+                            <goal>makeBom</goal>
                         </goals>
                     </execution>
                 </executions>
@@ -319,6 +283,8 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.7.0</version>
                 <configuration>
+                    <!-- tests read the gherkin files and flags of the spec submodule at the root -->
+                    <workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>
                     <argLine>
                         ${surefireArgLine}
                         ${org.mockito.agent.argline}
@@ -404,7 +370,7 @@
                             <outputDirectory>${project.build.outputDirectory}/META-INF</outputDirectory>
                             <resources>
                                 <resource>
-                                    <directory>${project.basedir}</directory>
+                                    <directory>${maven.multiModuleProjectDirectory}</directory>
                                     <includes>
                                         <include>LICENSE</include>
                                     </includes>
@@ -424,27 +390,72 @@
                 <activeByDefault>true</activeByDefault>
             </activation>
             <build>
+                <!-- for modules that declare these plugins. Configured here and not in a profile of the module, because
+                     activeByDefault counts per pom: with -P java11 a profile of the module would still be active -->
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>com.vmlens</groupId>
+                            <artifactId>vmlens-maven-plugin</artifactId>
+                            <executions>
+                                <execution>
+                                    <id>test</id>
+                                    <goals>
+                                        <goal>test</goal>
+                                    </goals>
+                                    <configuration>
+                                        <includes>
+                                            <include>**/*CT.java</include>
+                                        </includes>
+                                        <failIfNoTests>true</failIfNoTests>
+                                        <!-- slf4j-mock reads jars when a thread logs for the first time. vmlens stops
+                                             threads while they hold the lock of a jar, and the build hangs. -->
+                                        <classpathDependencyExcludes>
+                                            <classpathDependencyExclude>org.simplify4u:slf4j2-mock</classpathDependencyExclude>
+                                        </classpathDependencyExcludes>
+                                        <argLine>${org.mockito.agent.argline}</argLine>
+                                    </configuration>
+                                </execution>
+                            </executions>
+                        </plugin>
+
+                        <plugin>
+                            <groupId>org.revapi</groupId>
+                            <artifactId>revapi-maven-plugin</artifactId>
+                            <configuration>
+                                <!-- the last release before the split -->
+                                <oldVersion>1.23.0</oldVersion>
+                                <failOnUnresolvedArtifacts>true</failOnUnresolvedArtifacts>
+                                <failOnUnresolvedDependencies>true</failOnUnresolvedDependencies>
+                                <failSeverity>equivalent</failSeverity>
+                                <outputNonIdentifyingDifferenceInfo>false</outputNonIdentifyingDifferenceInfo>
+                                <buildFailureMessage>
+                                    Fix the compatibility issue or add an exact, justified exception to api-changes.json.
+                                </buildFailureMessage>
+                                <analysisConfigurationFiles>
+                                    <file>${project.basedir}/api-changes.json</file>
+                                </analysisConfigurationFiles>
+                            </configuration>
+                            <dependencies>
+                                <dependency>
+                                    <groupId>org.revapi</groupId>
+                                    <artifactId>revapi-java</artifactId>
+                                    <version>0.28.4</version>
+                                </dependency>
+                            </dependencies>
+                            <executions>
+                                <execution>
+                                    <id>api-compatibility</id>
+                                    <phase>verify</phase>
+                                    <goals>
+                                        <goal>check</goal>
+                                    </goals>
+                                </execution>
+                            </executions>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
                 <plugins>
-                    <plugin>
-                        <groupId>com.vmlens</groupId>
-                        <artifactId>vmlens-maven-plugin</artifactId>
-                        <version>${com.vmlens.version}</version>
-                        <executions>
-                            <execution>
-                                <id>test</id>
-                                <goals>
-                                    <goal>test</goal>
-                                </goals>
-                                <configuration>
-                                	<includes>
-						                <include>**/*CT.java</include>
-					                </includes>
-                                    <failIfNoTests>true</failIfNoTests>
-                                    <argLine>${org.mockito.agent.argline}</argLine>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
                     <plugin>
                         <artifactId>maven-dependency-plugin</artifactId>
                         <version>3.11.0</version>
@@ -474,42 +485,6 @@
                                 <ignoredDependency>org.simplify4u:slf4j-mock-common:*</ignoredDependency>
                             </ignoredDependencies>
                         </configuration>
-                    </plugin>
-
-                    <plugin>
-                        <groupId>org.revapi</groupId>
-                        <artifactId>revapi-maven-plugin</artifactId>
-                        <version>0.15.1</version>
-                        <configuration>
-                            <oldVersion>LATEST</oldVersion>
-                            <versionFormat>\d+\.\d+\.\d+</versionFormat>
-                            <failOnUnresolvedArtifacts>true</failOnUnresolvedArtifacts>
-                            <failOnUnresolvedDependencies>true</failOnUnresolvedDependencies>
-                            <failCriticality>error</failCriticality>
-                            <outputNonIdentifyingDifferenceInfo>false</outputNonIdentifyingDifferenceInfo>
-                            <buildFailureMessage>
-                                Fix the compatibility issue or add an exact, justified exception to api-changes.json.
-                            </buildFailureMessage>
-                            <analysisConfigurationFiles>
-                                <file>${project.basedir}/api-changes.json</file>
-                            </analysisConfigurationFiles>
-                        </configuration>
-                        <dependencies>
-                            <dependency>
-                                <groupId>org.revapi</groupId>
-                                <artifactId>revapi-java</artifactId>
-                                <version>0.28.4</version>
-                            </dependency>
-                        </dependencies>
-                        <executions>
-                            <execution>
-                                <id>api-compatibility</id>
-                                <phase>verify</phase>
-                                <goals>
-                                    <goal>check</goal>
-                                </goals>
-                            </execution>
-                        </executions>
                     </plugin>
 
                     <plugin>
@@ -551,7 +526,7 @@
                                 <configuration>
                                     <dataFile>${project.build.directory}/coverage-reports/jacoco-ut.exec</dataFile>
                                     <excludes>
-                                        <exclude>dev/openfeature/sdk/exceptions/**</exclude>
+                                        <exclude>dev/openfeature/api/exceptions/**</exclude>
                                     </excludes>
 
                                     <rules>
@@ -576,7 +551,7 @@
                         <artifactId>spotbugs-maven-plugin</artifactId>
                         <version>4.10.5.0</version>
                         <configuration>
-                            <excludeFilterFile>spotbugs-exclusions.xml</excludeFilterFile>
+                            <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclusions.xml</excludeFilterFile>
                             <plugins>
                                 <plugin>
                                     <groupId>com.h3xstream.findsecbugs</groupId>
@@ -609,7 +584,7 @@
                         <artifactId>maven-checkstyle-plugin</artifactId>
                         <version>3.6.0</version>
                         <configuration>
-                            <configLocation>checkstyle.xml</configLocation>
+                            <configLocation>${maven.multiModuleProjectDirectory}/checkstyle.xml</configLocation>
                             <consoleOutput>true</consoleOutput>
                             <failsOnError>true</failsOnError>
                             <linkXRef>false</linkXRef>
@@ -753,6 +728,8 @@
                         <configuration>
                             <publishingServerId>central</publishingServerId>
                             <autoPublish>true</autoPublish>
+                            <!-- proof of concept: nothing from this branch may reach Maven Central -->
+                            <skipPublishing>true</skipPublishing>
                         </configuration>
                     </plugin>
                     <!-- End publish to maven central -->
@@ -803,6 +780,7 @@
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>exec-maven-plugin</artifactId>
                         <version>3.8.0</version>
+                        <inherited>false</inherited>
                         <executions>
                             <execution>
                                 <id>update-test-harness-submodule</id>

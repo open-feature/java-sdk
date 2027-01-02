@@ -1,0 +1,17 @@
+[
+  {
+    "extension": "revapi.differences",
+    "id": "deprecated-in-favour-of-2.0",
+    "configuration": {
+      "ignore": true,
+      "justification": "All public 1.x types are deprecated. This is the only difference to 1.23.0, any other one fails the build.",
+      "differences": [
+        {
+          "regex": true,
+          "code": "java\\.element\\.nowDeprecated",
+          "new": ".*"
+        }
+      ]
+    }
+  }
+]
