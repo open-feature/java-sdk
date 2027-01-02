@@ -36,9 +36,12 @@ final class FailedEvaluation {
      */
     static <T> FlagEvaluationDetails<T> of(
             String flagKey, FlagEvaluationDetails<T> resolved, T defaultValue, Exception exception) {
-        ErrorCode errorCode = exception instanceof OpenFeatureError
-                ? ((OpenFeatureError) exception).getErrorCode()
-                : ErrorCode.GENERAL;
+        ErrorCode errorCode =
+                exception instanceof OpenFeatureError ? ((OpenFeatureError) exception).getErrorCode() : null;
+        if (errorCode == null) {
+            // also for custom errors without a code
+            errorCode = ErrorCode.GENERAL;
+        }
         return build(flagKey, resolved, defaultValue, errorCode, exception.getMessage());
     }
 

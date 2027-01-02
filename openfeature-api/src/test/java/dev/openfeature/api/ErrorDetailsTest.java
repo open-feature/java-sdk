@@ -45,8 +45,14 @@ class ErrorDetailsTest {
     }
 
     @Test
-    @DisplayName("should require the evaluation details")
+    @DisplayName("should require evaluation details with an error code")
     void requiresDetails() {
         assertThatThrownBy(() -> ErrorDetails.builder().build()).isInstanceOf(NullPointerException.class);
+
+        var withoutError = ErrorDetails.builder()
+                .details(FlagEvaluationDetails.builder().value("value").build());
+        assertThatThrownBy(withoutError::build)
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("errorCode");
     }
 }

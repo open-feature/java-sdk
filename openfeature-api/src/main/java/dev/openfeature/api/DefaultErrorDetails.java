@@ -9,6 +9,7 @@ final class DefaultErrorDetails<T> implements ErrorDetails<T> {
 
     DefaultErrorDetails(ErrorDetails.Builder<T> builder) {
         this.details = Objects.requireNonNull(builder.details, "details");
+        Objects.requireNonNull(details.errorCode(), "errorCode of the details");
         this.exception = builder.exception;
     }
 

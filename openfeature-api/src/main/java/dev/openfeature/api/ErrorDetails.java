@@ -30,7 +30,7 @@ public interface ErrorDetails<T> {
     Optional<Exception> exception();
 
     /**
-     * The error code of the {@link #details()}.
+     * The error code of the {@link #details()}, never {@code null}.
      */
     default ErrorCode errorCode() {
         return details().errorCode();
@@ -53,7 +53,7 @@ public interface ErrorDetails<T> {
     }
 
     /**
-     * Builder for {@link ErrorDetails}. The evaluation details are required.
+     * Builder for {@link ErrorDetails}. The evaluation details are required and need an error code.
      *
      * @param <T> the type of the flag being evaluated
      */
@@ -77,7 +77,7 @@ public interface ErrorDetails<T> {
          * Builds the instance.
          *
          * @return a new {@link ErrorDetails}
-         * @throws NullPointerException if the evaluation details are missing
+         * @throws NullPointerException if the evaluation details or their error code are missing
          */
         public ErrorDetails<T> build() {
             return new DefaultErrorDetails<>(this);

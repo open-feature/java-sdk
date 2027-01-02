@@ -20,6 +20,7 @@ import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Reason;
 import dev.openfeature.api.exceptions.FatalError;
 import dev.openfeature.api.exceptions.FlagNotFoundError;
+import dev.openfeature.api.exceptions.OpenFeatureError;
 import dev.openfeature.core.multiprovider.MultiProvider;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +94,22 @@ class ErrorStageTest {
                     thrown.getMessage());
             assertThat(hook.error.exception()).containsSame(thrown);
         }
+    }
+
+    @Test
+    @DisplayName("an error without a code is a general error")
+    void thrownWithoutCode() {
+        OpenFeatureError thrown = new OpenFeatureError("broken") {
+            @Override
+            public ErrorCode getErrorCode() {
+                return null;
+            }
+        };
+        doThrow(thrown).when(provider).getStringEvaluation(any(), any(), any());
+        api.setProviderAndWait(provider);
+
+        assertError(evaluate(), ErrorCode.GENERAL, "broken");
+        assertThat(hook.error.exception()).containsSame(thrown);
     }
 
     @Test
