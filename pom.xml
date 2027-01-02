@@ -407,6 +407,11 @@
                                             <include>**/*CT.java</include>
                                         </includes>
                                         <failIfNoTests>true</failIfNoTests>
+                                        <!-- slf4j-mock reads jars when a thread logs for the first time. vmlens stops
+                                             threads while they hold the lock of a jar, and the build hangs. -->
+                                        <classpathDependencyExcludes>
+                                            <classpathDependencyExclude>org.simplify4u:slf4j2-mock</classpathDependencyExclude>
+                                        </classpathDependencyExcludes>
                                         <argLine>${org.mockito.agent.argline}</argLine>
                                     </configuration>
                                 </execution>
