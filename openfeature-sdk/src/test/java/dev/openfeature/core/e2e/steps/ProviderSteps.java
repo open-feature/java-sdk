@@ -117,7 +117,12 @@ public class ProviderSteps {
         // Configure all evaluation methods with a single helper
         configureMockEvaluations(mockProvider, errorCode, errorMessage);
 
-        OpenFeatureAPI.getInstance().setProvider(providerState.name(), mockProvider);
+        if (providerState == ProviderState.ERROR || providerState == ProviderState.STALE) {
+            // initializes normally, the events below come afterwards
+            OpenFeatureAPI.getInstance().setProviderAndWait(providerState.name(), mockProvider);
+        } else {
+            OpenFeatureAPI.getInstance().setProvider(providerState.name(), mockProvider);
+        }
         Client client = OpenFeatureAPI.getInstance().getClient(providerState.name());
         state.client = client;
 

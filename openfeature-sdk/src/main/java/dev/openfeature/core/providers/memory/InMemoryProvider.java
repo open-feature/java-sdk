@@ -54,9 +54,9 @@ public class InMemoryProvider extends EventProvider {
      */
     @Override
     public void initialize(EvaluationContext evaluationContext) throws Exception {
-        super.initialize(evaluationContext);
         state = ProviderState.READY;
         log.debug("finished initializing provider, state: {}", state);
+        super.initialize(evaluationContext);
     }
 
     /**

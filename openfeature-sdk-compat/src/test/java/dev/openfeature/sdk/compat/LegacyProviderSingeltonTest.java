@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -255,5 +256,55 @@ class LegacyProviderSingeltonTest {
             assertThat(details.errorCode()).isEqualTo(ErrorCode.valueOf(code.name()));
             assertThat(details.errorMessage()).isEqualTo("broken");
         }
+    }
+
+    @Test
+    void getsReadyFromTheLayerAndANewProviderNot() {
+        Queue<String> ready = new ConcurrentLinkedQueue<>();
+        legacyApi.getClient("legacy").onProviderReady(details -> ready.add("legacy"));
+        api.getClient("new").onProviderReady(details -> ready.add("new"));
+
+        // both initialize without an event for the outcome
+        legacyApi.setProviderAndWait("legacy", provider);
+        api.setProviderAndWait("new", new dev.openfeature.core.providers.memory.InMemoryProvider(Map.of()) {
+            @Override
+            public void initialize(dev.openfeature.api.EvaluationContext evaluationContext) {}
+        });
+
+        await().until(() -> !ready.isEmpty());
+        assertThat(ready).containsExactly("legacy");
+        assertThat(client.getProviderState()).isEqualTo(ProviderState.READY);
+        assertThat(api.getClient("new").getProviderState()).isEqualTo(ProviderState.NOT_READY);
+    }
+
+    @Test
+    void eventsOfInitializeComeAfterReady() {
+        Queue<String> events = new ConcurrentLinkedQueue<>();
+        RecordingProvider emitting = new RecordingProvider() {
+            @Override
+            public void initialize(dev.openfeature.sdk.EvaluationContext evaluationContext, String domain) {
+                emitProviderError(ProviderEventDetails.builder().build()).await();
+            }
+        };
+        Consumer<EventDetails> handler = details -> events.add("seen");
+        client.onProviderReady(handler);
+        client.onProviderError(handler);
+
+        legacyApi.setProviderAndWait("legacy", emitting);
+
+        // as in 1.x: READY for the normal return, then the ERROR that was emitted before
+        await().until(() -> events.size() == 2);
+        assertThat(client.getProviderState()).isEqualTo(ProviderState.ERROR);
+    }
+
+    @Test
+    void canBeRegisteredAgain() {
+        legacyApi.setProviderAndWait("legacy", provider);
+        legacyApi.setProviderAndWait("other", provider);
+
+        provider.emitProviderStale(ProviderEventDetails.builder().build()).await();
+
+        assertThat(client.getProviderState()).isEqualTo(ProviderState.STALE);
+        assertThat(api.getClient("other").getProviderState()).isEqualTo(ProviderState.STALE);
     }
 }

@@ -2,11 +2,11 @@ package dev.openfeature.core;
 
 import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.ProviderEvent;
 import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
-import dev.openfeature.api.exceptions.OpenFeatureError;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
@@ -23,6 +23,7 @@ class FeatureProviderStateManager {
     private final ReentrantLock lifecycle = new ReentrantLock();
     private volatile boolean initializeCalled;
     private volatile boolean closed;
+    private volatile boolean outcomeEmitted;
     private volatile Exception failure;
     private final AtomicReference<ProviderState> state = new AtomicReference<>(ProviderState.NOT_READY);
 
@@ -35,12 +36,15 @@ class FeatureProviderStateManager {
     }
 
     /**
-     * Initializes the provider unless that was already attempted. Waits for an attempt that is still running. A state
-     * set by an event in the meantime is kept if the initialization ends normally.
+     * Initializes the provider unless it has nothing to initialize or that was already attempted. Waits for an attempt
+     * that is still running. The state comes from the events the provider emits, not from the end of this method.
      *
      * @return whether this call initialized the provider
      */
     public boolean initialize(EvaluationContext evaluationContext, String domain) throws Exception {
+        if (!(delegate instanceof EventProvider)) {
+            return false;
+        }
         lifecycle.lock();
         try {
             if (initializeCalled || closed) {
@@ -49,28 +53,29 @@ class FeatureProviderStateManager {
             initializeCalled = true;
             failure = null;
             try {
-                delegate.initialize(evaluationContext, domain);
+                ((EventProvider) delegate).initialize(evaluationContext, domain);
             } catch (Exception e) {
                 failure = e;
-                if (!initializeCalled) {
-                    // shut down in the meantime, the state stays NOT_READY
-                    throw e;
-                }
-                boolean fatal = e instanceof OpenFeatureError
-                        && ErrorCode.PROVIDER_FATAL.equals(((OpenFeatureError) e).getErrorCode());
-                setState(fatal ? ProviderState.FATAL : ProviderState.ERROR);
+                warnWithoutOutcome("threw an exception from", "PROVIDER_ERROR", "emitProviderError before it throws");
                 throw e;
             }
-            if (!initializeCalled) {
-                // shut down in the meantime, the state stays NOT_READY
-                return false;
-            }
-            if (state.compareAndSet(ProviderState.NOT_READY, ProviderState.READY)) {
-                logProviderStateTransition(ProviderState.NOT_READY, ProviderState.READY);
-            }
+            warnWithoutOutcome("returned from", "PROVIDER_READY", "emitProviderReady before it returns");
             return true;
         } finally {
             lifecycle.unlock();
+        }
+    }
+
+    private void warnWithoutOutcome(String ending, String missingEvent, String remedy) {
+        // without initializeCalled, a shutdown has ended the initialization
+        if (initializeCalled && !outcomeEmitted) {
+            log.warn(
+                    "Provider {} {} initialize without emitting {}, so its state is {}. It has to call {}.",
+                    ProviderNames.of(delegate),
+                    ending,
+                    missingEvent,
+                    getState(),
+                    remedy);
         }
     }
 
@@ -88,6 +93,7 @@ class FeatureProviderStateManager {
         }
         try {
             initializeCalled = false;
+            outcomeEmitted = false;
             delegate.shutdown();
         } finally {
             setState(ProviderState.NOT_READY);
@@ -114,35 +120,61 @@ class FeatureProviderStateManager {
 
     /**
      * Returns the exception of the failed initialization, or {@code null} if it did not fail or an event has reported
-     * a better state since.
+     * a usable state since.
      */
     Exception getFailure() {
         ProviderState current = state.get();
-        return current == ProviderState.ERROR || current == ProviderState.FATAL ? failure : null;
+        return current == ProviderState.READY || current == ProviderState.STALE ? null : failure;
     }
 
     public void onEmit(ProviderEvent event, ProviderEventDetails details) {
-        if (ProviderEvent.PROVIDER_ERROR.equals(event)) {
-            if (details != null && details.errorCode() == ErrorCode.PROVIDER_FATAL) {
-                setState(ProviderState.FATAL);
-            } else {
-                setState(ProviderState.ERROR);
-            }
-        } else if (ProviderEvent.PROVIDER_STALE.equals(event)) {
-            setState(ProviderState.STALE);
-        } else if (ProviderEvent.PROVIDER_READY.equals(event)) {
-            setState(ProviderState.READY);
+        changeState(event, details).run();
+    }
+
+    /**
+     * Changes the state to the one associated with the event. Calls no code of the provider.
+     *
+     * @return writes the log message about the change, which asks the provider for its name
+     */
+    Runnable changeState(ProviderEvent event, ProviderEventDetails details) {
+        ProviderState newState = associatedState(event, details);
+        if (newState == null || closed) {
+            return () -> {};
+        }
+        if (event != ProviderEvent.PROVIDER_STALE) {
+            outcomeEmitted = true;
+        }
+        ProviderState oldState = state.getAndSet(newState);
+        return () -> logProviderStateTransition(oldState, newState);
+    }
+
+    boolean isClosed() {
+        return closed;
+    }
+
+    private static ProviderState associatedState(ProviderEvent event, ProviderEventDetails details) {
+        switch (event) {
+            case PROVIDER_READY:
+                return ProviderState.READY;
+            case PROVIDER_STALE:
+                return ProviderState.STALE;
+            case PROVIDER_ERROR:
+                return details != null && details.errorCode() == ErrorCode.PROVIDER_FATAL
+                        ? ProviderState.FATAL
+                        : ProviderState.ERROR;
+            default:
+                return null;
         }
     }
 
     private void setState(ProviderState state) {
-        ProviderState oldState = this.state.getAndSet(state);
-        if (oldState != state) {
-            logProviderStateTransition(oldState, state);
-        }
+        logProviderStateTransition(this.state.getAndSet(state), state);
     }
 
     private void logProviderStateTransition(ProviderState oldState, ProviderState newState) {
+        if (oldState == newState) {
+            return;
+        }
         String providerName = ProviderNames.of(delegate);
         var logMessage = "Provider {} transitioned from state {} to state {}";
         if (ProviderState.FATAL.equals(newState) || ProviderState.ERROR.equals(newState)) {

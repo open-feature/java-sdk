@@ -1,5 +1,6 @@
 package dev.openfeature.core;
 
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.exceptions.GeneralError;
@@ -121,14 +122,14 @@ class ProviderRepository {
     public void setProvider(
             FeatureProvider provider,
             Consumer<FeatureProviderStateManager> afterSet,
-            Consumer<FeatureProvider> afterInit,
+            Consumer<FeatureProviderStateManager> onReady,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
             boolean waitForInit) {
         if (provider == null) {
             throw new IllegalArgumentException("Provider cannot be null");
         }
-        prepareAndInitializeProvider(null, provider, afterSet, afterInit, afterShutdown, afterError, waitForInit);
+        prepareAndInitializeProvider(null, provider, afterSet, onReady, afterShutdown, afterError, waitForInit);
     }
 
     /**
@@ -143,7 +144,7 @@ class ProviderRepository {
             String domain,
             FeatureProvider provider,
             Consumer<FeatureProviderStateManager> afterSet,
-            Consumer<FeatureProvider> afterInit,
+            Consumer<FeatureProviderStateManager> onReady,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
             boolean waitForInit) {
@@ -153,14 +154,14 @@ class ProviderRepository {
         if (domain == null) {
             throw new IllegalArgumentException("domain cannot be null");
         }
-        prepareAndInitializeProvider(domain, provider, afterSet, afterInit, afterShutdown, afterError, waitForInit);
+        prepareAndInitializeProvider(domain, provider, afterSet, onReady, afterShutdown, afterError, waitForInit);
     }
 
     private void prepareAndInitializeProvider(
             String domain,
             FeatureProvider newProvider,
             Consumer<FeatureProviderStateManager> afterSet,
-            Consumer<FeatureProvider> afterInit,
+            Consumer<FeatureProviderStateManager> onReady,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
             boolean waitForInit) {
@@ -186,16 +187,21 @@ class ProviderRepository {
             oldStateManager = domain != null
                     ? this.stateManagers.put(domain, newStateManager)
                     : this.defaultStateManger.getAndSet(newStateManager);
+
+            if (existing == null && !(newProvider instanceof EventProvider)) {
+                // spec 2.8.5.1: nothing to initialize, so it is ready from its registration
+                onReady.accept(newStateManager);
+            }
         }
 
         if (waitForInit) {
-            if (!initializeProvider(domain, newStateManager, afterInit, afterShutdown, afterError, oldStateManager)) {
+            if (!initializeProvider(domain, newStateManager, afterShutdown, afterError, oldStateManager)) {
                 throwFailure(newStateManager);
             }
         } else {
             taskExecutor.submit(() -> {
                 // initialization happens in a different thread if we're not waiting for it
-                initializeProvider(domain, newStateManager, afterInit, afterShutdown, afterError, oldStateManager);
+                initializeProvider(domain, newStateManager, afterShutdown, afterError, oldStateManager);
             });
         }
     }
@@ -257,15 +263,11 @@ class ProviderRepository {
     private boolean initializeProvider(
             String domain,
             FeatureProviderStateManager newManager,
-            Consumer<FeatureProvider> afterInit,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError,
             FeatureProviderStateManager oldManager) {
         try {
             boolean initialized = newManager.initialize(openFeatureAPI.getEvaluationContext(), domain);
-            if (initialized) {
-                afterInit.accept(newManager.getProvider());
-            }
             shutDownOld(oldManager, afterShutdown);
             return initialized;
         } catch (OpenFeatureError e) {
@@ -279,7 +281,7 @@ class ProviderRepository {
     }
 
     /**
-     * Gives a caller that waited for the initialization by another one the same result. The event was already emitted.
+     * Gives a caller that waited for the initialization by another one the same result. The first one has logged it.
      */
     private static void throwFailure(FeatureProviderStateManager stateManager) {
         Exception failure = stateManager.getFailure();

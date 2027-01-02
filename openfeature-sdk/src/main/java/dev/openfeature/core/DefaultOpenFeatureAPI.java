@@ -1,5 +1,6 @@
 package dev.openfeature.core;
 
+import dev.openfeature.api.Awaitable;
 import dev.openfeature.api.Client;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventDetails;
@@ -143,9 +144,9 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
             providerRepository.setProvider(
                     provider,
                     manager -> attachEventProvider(manager, eventSupport),
-                    this::emitReady,
+                    manager -> emitReady(manager, eventSupport),
                     this::detachEventProvider,
-                    this::emitError,
+                    (failedProvider, error) -> {},
                     false);
         }
     }
@@ -157,9 +158,9 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
                     domain,
                     provider,
                     manager -> attachEventProvider(manager, eventSupport),
-                    this::emitReady,
+                    manager -> emitReady(manager, eventSupport),
                     this::detachEventProvider,
-                    this::emitError,
+                    (failedProvider, error) -> {},
                     false);
         }
     }
@@ -173,13 +174,18 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
             repository = providerRepository;
             events = eventSupport;
         }
-        repository.setProvider(
-                provider,
-                manager -> attachEventProvider(manager, events),
-                this::emitReady,
-                this::detachEventProvider,
-                this::emitErrorAndThrow,
-                true);
+        try {
+            repository.setProvider(
+                    provider,
+                    manager -> attachEventProvider(manager, events),
+                    manager -> emitReady(manager, events),
+                    this::detachEventProvider,
+                    DefaultOpenFeatureAPI::throwError,
+                    true);
+        } finally {
+            // the handlers for the events of the initialization have their turn before the caller goes on
+            events.awaitEmitted();
+        }
     }
 
     @Override
@@ -191,30 +197,50 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
             repository = providerRepository;
             events = eventSupport;
         }
-        repository.setProvider(
-                domain,
-                provider,
-                manager -> attachEventProvider(manager, events),
-                this::emitReady,
-                this::detachEventProvider,
-                this::emitErrorAndThrow,
-                true);
+        try {
+            repository.setProvider(
+                    domain,
+                    provider,
+                    manager -> attachEventProvider(manager, events),
+                    manager -> emitReady(manager, events),
+                    this::detachEventProvider,
+                    DefaultOpenFeatureAPI::throwError,
+                    true);
+        } finally {
+            // the handlers for the events of the initialization have their turn before the caller goes on
+            events.awaitEmitted();
+        }
     }
 
     private void attachEventProvider(FeatureProviderStateManager stateManager, EventSupport events) {
         FeatureProvider provider = stateManager.getProvider();
         if (provider instanceof EventProvider) {
             // the event support of the registration: after a shutdown, events of old providers go nowhere
-            ((EventProvider) provider).attach((event, details) -> {
-                stateManager.onEmit(event, details);
-                return events.processEmission(() -> runHandlersForProvider(provider, event, details));
-            });
+            ((EventProvider) provider).attach((event, details) -> emit(stateManager, events, event, details));
         }
     }
 
-    private void emitReady(FeatureProvider provider) {
-        runHandlersForProvider(
-                provider,
+    private Awaitable emit(
+            FeatureProviderStateManager stateManager,
+            EventSupport events,
+            ProviderEvent event,
+            ProviderEventDetails details) {
+        if (stateManager.isClosed()) {
+            return Awaitable.FINISHED;
+        }
+        FeatureProvider provider = stateManager.getProvider();
+        // asked for here, on the thread of the provider, and not while handlers wait for it
+        final String providerName =
+                Optional.ofNullable(provider.getMetadata()).map(Metadata::name).orElse(null);
+        return events.emit(
+                () -> stateManager.changeState(event, details),
+                emission -> runHandlersForProvider(provider, providerName, event, details, emission));
+    }
+
+    private void emitReady(FeatureProviderStateManager stateManager, EventSupport events) {
+        emit(
+                stateManager,
+                events,
                 ProviderEvent.PROVIDER_READY,
                 ProviderEventDetails.builder().build());
     }
@@ -225,18 +251,7 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
         }
     }
 
-    private void emitError(FeatureProvider provider, OpenFeatureError exception) {
-        runHandlersForProvider(
-                provider,
-                ProviderEvent.PROVIDER_ERROR,
-                ProviderEventDetails.builder()
-                        .message(exception.getMessage())
-                        .errorCode(exception.getErrorCode())
-                        .build());
-    }
-
-    private void emitErrorAndThrow(FeatureProvider provider, OpenFeatureError exception) throws OpenFeatureError {
-        this.emitError(provider, exception);
+    private static void throwError(FeatureProvider provider, OpenFeatureError exception) {
         throw exception;
     }
 
@@ -371,14 +386,8 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
 
     void addHandler(String domain, ProviderEvent event, Consumer<EventDetails> handler) {
         try (AutoCloseableLock ignored = lock.writeLockAutoCloseable()) {
-            // if the provider is in the state associated with event, run immediately
-            ProviderState state = Optional.ofNullable(this.providerRepository.getProviderState(domain))
-                    .orElse(ProviderState.READY);
-            if (matchesEvent(state, event)) {
-                eventSupport.runHandler(
-                        handler, EventDetails.builder().domain(domain).build());
-            }
-            eventSupport.addClientHandler(domain, event, handler);
+            eventSupport.addClientHandler(
+                    domain, event, handler, () -> matchesEvent(providerRepository.getProviderState(domain), event));
         }
     }
 
@@ -396,32 +405,35 @@ class DefaultOpenFeatureAPI implements OpenFeatureAPI {
      * Runs the handlers associated with a particular provider.
      *
      * @param provider the provider from where this event originated
+     * @param providerName the name of the provider, or null
      * @param event    the event type
      * @param details  the event details
+     * @param emission the number of the event
      */
-    private void runHandlersForProvider(FeatureProvider provider, ProviderEvent event, ProviderEventDetails details) {
+    private void runHandlersForProvider(
+            FeatureProvider provider,
+            String providerName,
+            ProviderEvent event,
+            ProviderEventDetails details,
+            long emission) {
         try (AutoCloseableLock ignored = lock.readLockAutoCloseable()) {
 
             List<String> domainsForProvider = providerRepository.getDomainsForProvider(provider);
 
-            final String providerName = Optional.ofNullable(provider.getMetadata())
-                    .map(Metadata::name)
-                    .orElse(null);
-
             // run the global handlers
-            eventSupport.runGlobalHandlers(event, toEventDetails(details, providerName, null));
+            eventSupport.runGlobalHandlers(event, toEventDetails(details, providerName, null), emission);
 
             // run the handlers associated with domains for this provider
-            domainsForProvider.forEach(domain ->
-                    eventSupport.runClientHandlers(domain, event, toEventDetails(details, providerName, domain)));
+            domainsForProvider.forEach(domain -> eventSupport.runClientHandlers(
+                    domain, event, toEventDetails(details, providerName, domain), emission));
 
             if (providerRepository.isDefaultProvider(provider)) {
                 // run handlers for clients that have no bound providers (since this is the default)
                 Set<String> allDomainNames = eventSupport.getAllDomainNames();
                 Set<String> boundDomains = providerRepository.getAllBoundDomains();
                 allDomainNames.removeAll(boundDomains);
-                allDomainNames.forEach(domain ->
-                        eventSupport.runClientHandlers(domain, event, toEventDetails(details, providerName, domain)));
+                allDomainNames.forEach(domain -> eventSupport.runClientHandlers(
+                        domain, event, toEventDetails(details, providerName, domain), emission));
             }
         }
     }

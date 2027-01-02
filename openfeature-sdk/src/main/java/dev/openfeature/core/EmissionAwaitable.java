@@ -1,20 +1,22 @@
 package dev.openfeature.core;
 
 import dev.openfeature.api.Awaitable;
+import java.util.concurrent.CountDownLatch;
 
 /**
  * The {@link Awaitable} of an event the SDK has accepted but not processed yet.
  */
 class EmissionAwaitable implements Awaitable {
 
-    private boolean isDone = false;
+    private final CountDownLatch done = new CountDownLatch(1);
 
     @Override
     @SuppressWarnings("java:S2142")
-    public synchronized void await() {
-        while (!isDone) {
+    public void await() {
+        while (true) {
             try {
-                this.wait();
+                done.await();
+                return;
             } catch (InterruptedException ignored) {
                 // ignored, do not propagate the interrupted state
             }
@@ -24,8 +26,7 @@ class EmissionAwaitable implements Awaitable {
     /**
      * Wakes up all threads that have called {@link #await()} and lets them proceed.
      */
-    synchronized void wakeup() {
-        isDone = true;
-        this.notifyAll();
+    void wakeup() {
+        done.countDown();
     }
 }

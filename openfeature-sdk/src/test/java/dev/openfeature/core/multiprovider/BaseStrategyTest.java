@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.MutableContext;
@@ -21,9 +22,9 @@ import org.junit.jupiter.api.BeforeEach;
 
 public abstract class BaseStrategyTest {
 
-    protected FeatureProvider mockProvider1;
-    protected FeatureProvider mockProvider2;
-    protected FeatureProvider mockProvider3;
+    protected EventProvider mockProvider1;
+    protected EventProvider mockProvider2;
+    protected EventProvider mockProvider3;
 
     protected Metadata mockMetaData1;
     protected Metadata mockMetaData2;
@@ -51,9 +52,9 @@ public abstract class BaseStrategyTest {
     }
 
     protected void setupMockProviders() {
-        mockProvider1 = mock(FeatureProvider.class);
-        mockProvider2 = mock(FeatureProvider.class);
-        mockProvider3 = mock(FeatureProvider.class);
+        mockProvider1 = mock(EventProvider.class);
+        mockProvider2 = mock(EventProvider.class);
+        mockProvider3 = mock(EventProvider.class);
         mockMetaData1 = mock(Metadata.class);
         mockMetaData2 = mock(Metadata.class);
         mockMetaData3 = mock(Metadata.class);

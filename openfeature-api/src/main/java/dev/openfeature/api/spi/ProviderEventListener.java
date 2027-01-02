@@ -13,7 +13,7 @@ public interface ProviderEventListener {
 
     /**
      * Called on the thread that emits the event, which may be inside
-     * {@link dev.openfeature.api.FeatureProvider#initialize}. Implementations must not block, must run
+     * {@link EventProvider#initialize}. Implementations must not block, must run
      * event handlers on threads of their own, and must complete the result without waiting for the initialization.
      *
      * @param event   the event type

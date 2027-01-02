@@ -5,7 +5,6 @@ import static org.awaitility.Awaitility.await;
 
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventProvider;
-import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.ImmutableContext;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.OpenFeatureAPI;
@@ -169,7 +168,7 @@ class ProviderInitializeBackwardCompatibilityTest {
     }
 
     /**
-     * Legacy provider that only overrides single-arg {@link FeatureProvider#initialize(EvaluationContext)}.
+     * Legacy provider that only overrides single-arg {@link EventProvider#initialize(EvaluationContext)}.
      */
     private static final class LegacySingleArgInitProvider extends StubProvider {
 
@@ -187,7 +186,7 @@ class ProviderInitializeBackwardCompatibilityTest {
 
     /**
      * Domain-aware provider that only overrides two-arg
-     * {@link FeatureProvider#initialize(EvaluationContext, String)}. Single-arg is overridden solely to detect
+     * {@link EventProvider#initialize(EvaluationContext, String)}. Single-arg is overridden solely to detect
      * accidental delegation.
      */
     private static final class TwoArgInitProvider extends StubProvider {

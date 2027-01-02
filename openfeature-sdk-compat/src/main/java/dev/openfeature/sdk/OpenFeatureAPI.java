@@ -196,10 +196,18 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
      * @throws OpenFeatureError if the provider fails during initialization.
      */
     public void setProviderAndWait(FeatureProvider provider) throws OpenFeatureError {
+        dev.openfeature.api.FeatureProvider engineProvider = ProviderV1ToV2.of(provider);
+        if (engineProvider instanceof ProviderV1ToV2) {
+            ((ProviderV1ToV2) engineProvider).holdBackEvents();
+        }
         try {
-            engine.setProviderAndWait(ProviderV1ToV2.of(provider));
+            engine.setProviderAndWait(engineProvider);
         } catch (dev.openfeature.api.exceptions.OpenFeatureError e) {
             throw ToV1.of(e);
+        } finally {
+            if (engineProvider instanceof ProviderV1ToV2) {
+                ((ProviderV1ToV2) engineProvider).releaseEvents();
+            }
         }
     }
 
@@ -214,10 +222,18 @@ public class OpenFeatureAPI implements EventBus<OpenFeatureAPI> {
      * @throws OpenFeatureError if the provider fails during initialization.
      */
     public void setProviderAndWait(String domain, FeatureProvider provider) throws OpenFeatureError {
+        dev.openfeature.api.FeatureProvider engineProvider = ProviderV1ToV2.of(provider);
+        if (engineProvider instanceof ProviderV1ToV2) {
+            ((ProviderV1ToV2) engineProvider).holdBackEvents();
+        }
         try {
-            engine.setProviderAndWait(domain, ProviderV1ToV2.of(provider));
+            engine.setProviderAndWait(domain, engineProvider);
         } catch (dev.openfeature.api.exceptions.OpenFeatureError e) {
             throw ToV1.of(e);
+        } finally {
+            if (engineProvider instanceof ProviderV1ToV2) {
+                ((ProviderV1ToV2) engineProvider).releaseEvents();
+            }
         }
     }
 

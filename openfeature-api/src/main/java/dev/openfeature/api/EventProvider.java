@@ -5,19 +5,54 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Abstract EventProvider. Providers must extend this class to support events.
- * Emit events with {@link #emit(ProviderEvent, ProviderEventDetails)}. Please
- * note that the SDK will automatically emit
- * {@link ProviderEvent#PROVIDER_READY } or
- * {@link ProviderEvent#PROVIDER_ERROR } accordingly when
- * {@link FeatureProvider#initialize(EvaluationContext)} completes successfully
- * or with error, so these events need not be emitted manually during
- * initialization.
+ * A provider that owns its state and reports it with events. The SDK derives the state from nothing else, except that
+ * a provider is {@link ProviderState#NOT_READY} after its shutdown.
  *
- * @see FeatureProvider
+ * <p>Providers that override {@link #initialize(EvaluationContext, String)} or
+ * {@link #initialize(EvaluationContext)} have to emit
+ * <ul>
+ *   <li>{@link ProviderEvent#PROVIDER_READY} before the method returns, see
+ *       {@link #emitProviderReady(ProviderEventDetails)}</li>
+ *   <li>{@link ProviderEvent#PROVIDER_ERROR} before the method throws, with {@link ErrorCode#PROVIDER_FATAL} if the
+ *       provider can't recover, see {@link #emitProviderError(ProviderEventDetails)}</li>
+ * </ul>
+ * A provider that emits neither stays {@link ProviderState#NOT_READY}, and its flags resolve to their default values.
+ *
+ * @see <a href="https://openfeature.dev/specification/sections/providers#28-provider-status">Spec 2.8</a>
  */
 public abstract class EventProvider implements FeatureProvider {
     private final AtomicReference<ProviderEventListener> listener = new AtomicReference<>();
+
+    /**
+     * Called once, when the provider is registered. Providers override this method or
+     * {@link #initialize(EvaluationContext, String)} if they have to start something before they can resolve flags,
+     * and emit the outcome as described for this class. This implementation emits
+     * {@link ProviderEvent#PROVIDER_READY}, so call it last if you call it.
+     *
+     * <p>It is ok if the method is expensive.
+     *
+     * @param evaluationContext the API-level evaluation context at the time of initialization
+     * @throws Exception if the initialization failed; the caller of
+     *     {@link OpenFeatureAPI#setProviderAndWait(FeatureProvider)} gets it
+     */
+    public void initialize(EvaluationContext evaluationContext) throws Exception {
+        emitProviderReady(ProviderEventDetails.builder().build());
+    }
+
+    /**
+     * Like {@link #initialize(EvaluationContext)}, with the domain the provider is registered for. The SDK calls this
+     * method, and this implementation calls the other one.
+     *
+     * <p>Providers that maintain per-domain state (for example a persistent cache) should override this
+     * method and declare themselves {@linkplain #isDomainScoped() domain-scoped}.
+     *
+     * @param evaluationContext the API-level evaluation context at the time of initialization
+     * @param domain            the bound domain, or {@code null} for the default provider
+     * @throws Exception if the initialization failed
+     */
+    public void initialize(EvaluationContext evaluationContext, String domain) throws Exception {
+        initialize(evaluationContext);
+    }
 
     /**
      * Attaches the listener that receives the events of this provider. Called by the SDK that runs this
@@ -44,13 +79,13 @@ public abstract class EventProvider implements FeatureProvider {
      * Emit the specified {@link ProviderEvent}. The state of the provider changes at once, event handlers run on
      * threads of the SDK.
      *
-     * <p>This can be called from anywhere, including {@link #initialize(EvaluationContext)}. A state set by an event
-     * during the initialization is kept if the initialization ends normally; if it fails, the failure sets the state.
+     * <p>This can be called from anywhere, including {@link #initialize(EvaluationContext)}. Each
+     * handler gets the events in the order they are emitted. Between different handlers there is no order.
      *
      * @param event   The event type
      * @param details The details of the event
      * @return completes when the event is handed to the handlers. Waiting for it is safe in
-     *     {@link #initialize(EvaluationContext)} too.
+     *     {@link #initialize(EvaluationContext)} too. {@link Awaitable#FINISHED} if the provider is not registered.
      */
     public Awaitable emit(ProviderEvent event, ProviderEventDetails details) {
         ProviderEventListener current = listener.get();

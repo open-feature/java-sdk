@@ -2,14 +2,17 @@ package dev.openfeature.sdk;
 
 import dev.openfeature.sdk.exceptions.OpenFeatureError;
 import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Queue;
 import java.util.stream.Collectors;
 
 /**
- * Runs a 1.x provider in the 2.0 engine.
+ * Runs a 1.x provider in the 2.0 engine. In 2.0 a provider reports the outcome of its initialization itself, for 1.x
+ * providers this class does it.
  */
 final class ProviderV1ToV2 extends dev.openfeature.api.EventProvider {
 
@@ -17,6 +20,10 @@ final class ProviderV1ToV2 extends dev.openfeature.api.EventProvider {
     private static final List<WeakReference<ProviderV1ToV2>> ADAPTERS = new ArrayList<>();
 
     private final FeatureProvider provider;
+
+    // events that wait until the initialization has ended, null if events go to the engine at once
+    private Queue<Runnable> heldBack;
+    private dev.openfeature.api.ProviderEvent lastState;
 
     private ProviderV1ToV2(FeatureProvider provider) {
         this.provider = provider;
@@ -72,8 +79,84 @@ final class ProviderV1ToV2 extends dev.openfeature.api.EventProvider {
         try {
             provider.initialize(ContextV2ToV1.of(evaluationContext), domain);
         } catch (OpenFeatureError e) {
+            emitFailure(e, e.getErrorCode());
             throw ToV2.of(e);
+        } catch (Exception e) {
+            emitFailure(e, ErrorCode.GENERAL);
+            throw e;
         }
+        synchronized (this) {
+            if (lastState == dev.openfeature.api.ProviderEvent.PROVIDER_ERROR
+                    || lastState == dev.openfeature.api.ProviderEvent.PROVIDER_STALE) {
+                // 1.23.0 sends READY here too and overwrites the state. 2.0 has no event that leaves the state alone,
+                // and with READY the gherkin scenarios for the provider status ERROR and STALE fail now and then
+                return;
+            }
+            holdBackEvents();
+        }
+        emitProviderReady(dev.openfeature.api.ProviderEventDetails.builder().build());
+        releaseEvents();
+    }
+
+    private void emitFailure(Exception failure, ErrorCode errorCode) {
+        holdBackEvents();
+        emitProviderError(dev.openfeature.api.ProviderEventDetails.builder()
+                .message(failure.getMessage())
+                .errorCode(ToV2.of(errorCode == null ? ErrorCode.GENERAL : errorCode))
+                .build());
+        releaseEvents();
+    }
+
+    /**
+     * Keeps events of the provider until {@link #releaseEvents()}. 1.x does that while it waits for the initialization,
+     * so the event for its outcome comes first.
+     */
+    synchronized void holdBackEvents() {
+        if (heldBack == null) {
+            heldBack = new ArrayDeque<>();
+        }
+    }
+
+    /**
+     * Passes on the events that were held back, and from then on every event at once.
+     */
+    void releaseEvents() {
+        while (true) {
+            Runnable next;
+            synchronized (this) {
+                next = heldBack == null ? null : heldBack.poll();
+                if (next == null) {
+                    heldBack = null;
+                    return;
+                }
+            }
+            // not under the lock, the engine may ask the provider for its name
+            next.run();
+        }
+    }
+
+    /**
+     * Passes on an event of the 1.x provider.
+     */
+    dev.openfeature.api.Awaitable emitFromProvider(
+            dev.openfeature.api.ProviderEvent event, dev.openfeature.api.ProviderEventDetails details) {
+        synchronized (this) {
+            if (heldBack != null) {
+                heldBack.add(() -> emit(event, details));
+                return dev.openfeature.api.Awaitable.FINISHED;
+            }
+            if (event != dev.openfeature.api.ProviderEvent.PROVIDER_CONFIGURATION_CHANGED) {
+                lastState = event;
+            }
+        }
+        dev.openfeature.api.Awaitable emission = emit(event, details);
+        if (emission == dev.openfeature.api.Awaitable.FINISHED) {
+            // not in use, nobody saw the event
+            synchronized (this) {
+                lastState = null;
+            }
+        }
+        return emission;
     }
 
     @Override
@@ -83,6 +166,9 @@ final class ProviderV1ToV2 extends dev.openfeature.api.EventProvider {
 
     @Override
     public void shutdown() {
+        synchronized (this) {
+            lastState = null;
+        }
         provider.shutdown();
     }
 

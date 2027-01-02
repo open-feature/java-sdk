@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.vmlens.api.AllInterleavings;
 import com.vmlens.api.Runner;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.core.OpenFeatureAPITestUtil;
@@ -25,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class ProviderRepositoryCT {
 
     private FeatureProvider createMockedProvider(String name, AtomicInteger shutdownCounter) throws Exception {
-        FeatureProvider provider = mock(FeatureProvider.class);
+        EventProvider provider = mock(EventProvider.class);
         when(provider.getMetadata()).thenReturn(() -> name);
         doAnswer(invocation -> {
                     shutdownCounter.incrementAndGet();

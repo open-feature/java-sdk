@@ -1,6 +1,7 @@
 package dev.openfeature.core.multiprovider;
 
 import dev.openfeature.api.ClientMetadata;
+import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
@@ -10,7 +11,9 @@ import dev.openfeature.api.Hook;
 import dev.openfeature.api.HookContext;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.ProviderEvaluation;
+import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.Value;
+import dev.openfeature.api.exceptions.OpenFeatureError;
 import dev.openfeature.core.MultiProviderHookExecutor;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
@@ -22,6 +25,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.BiFunction;
@@ -112,7 +116,7 @@ public class MultiProvider extends EventProvider {
     /**
      * {@inheritDoc}
      *
-     * @throws Exception on error (e.g. wrapped {@link java.util.concurrent.ExecutionException}
+     * @throws Exception on error (e.g. wrapped {@link ExecutionException}
      *                   from a failing provider)
      */
     @Override
@@ -123,7 +127,7 @@ public class MultiProvider extends EventProvider {
     /**
      * {@inheritDoc}
      *
-     * @throws Exception on error (e.g. wrapped {@link java.util.concurrent.ExecutionException}
+     * @throws Exception on error (e.g. wrapped {@link ExecutionException}
      *                   from a failing provider)
      */
     @Override
@@ -133,6 +137,7 @@ public class MultiProvider extends EventProvider {
         if (providers.isEmpty()) {
             metadataBuilder.originalMetadata(Collections.emptyList());
             metadata = metadataBuilder.build();
+            emitProviderReady(ProviderEventDetails.builder().build());
             return;
         }
 
@@ -142,10 +147,12 @@ public class MultiProvider extends EventProvider {
         try {
             Collection<Callable<Void>> tasks = new ArrayList<>(providers.size());
             for (FeatureProvider provider : providers) {
-                tasks.add(() -> {
-                    provider.initialize(evaluationContext, domain);
-                    return null;
-                });
+                if (provider instanceof EventProvider) {
+                    tasks.add(() -> {
+                        ((EventProvider) provider).initialize(evaluationContext, domain);
+                        return null;
+                    });
+                }
                 providersMetadata.add(provider.getMetadata());
             }
 
@@ -163,12 +170,24 @@ public class MultiProvider extends EventProvider {
             } catch (Exception shutdownEx) {
                 log.error("error during shutdown after failed initialize", shutdownEx);
             }
+            emitProviderError(ProviderEventDetails.builder()
+                    .message(e.getMessage())
+                    .errorCode(errorCodeOf(e))
+                    .build());
             throw e;
         } finally {
             executorService.shutdown();
         }
 
         metadata = metadataBuilder.build();
+        emitProviderReady(ProviderEventDetails.builder().build());
+    }
+
+    // a child that failed for good makes the multi-provider fail for good, all children are shut down by now
+    private static ErrorCode errorCodeOf(Exception failure) {
+        Throwable cause = failure instanceof ExecutionException ? failure.getCause() : failure;
+        ErrorCode errorCode = cause instanceof OpenFeatureError ? ((OpenFeatureError) cause).getErrorCode() : null;
+        return errorCode == null ? ErrorCode.GENERAL : errorCode;
     }
 
     @SuppressFBWarnings(value = "EI_EXPOSE_REP")

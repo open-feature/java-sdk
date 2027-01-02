@@ -3,6 +3,7 @@ package dev.openfeature.core;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dev.openfeature.api.Awaitable;
 import dev.openfeature.api.ErrorCode;
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventProvider;
@@ -30,6 +31,10 @@ class FeatureProviderStateManagerTest {
     public void setUp() {
         testDelegate = new TestDelegate();
         wrapper = new FeatureProviderStateManager(testDelegate);
+        testDelegate.attach((event, details) -> {
+            wrapper.onEmit(event, details);
+            return Awaitable.FINISHED;
+        });
     }
 
     @SneakyThrows
@@ -176,7 +181,7 @@ class FeatureProviderStateManagerTest {
         wrapper.onEmit(ProviderEvent.PROVIDER_STALE, null);
         wrapper.initialize(null);
         assertThat(testDelegate.initCalled.get()).isOne();
-        assertThat(wrapper.getState()).isEqualTo(ProviderState.STALE);
+        assertThat(wrapper.getState()).isEqualTo(ProviderState.READY);
     }
 
     static class TestDelegate extends EventProvider {
@@ -227,8 +232,12 @@ class FeatureProviderStateManagerTest {
         public void initialize(EvaluationContext evaluationContext) throws Exception {
             initCalled.incrementAndGet();
             if (throwOnInit != null) {
+                emitProviderError(ProviderEventDetails.builder()
+                        .errorCode(throwOnInit instanceof FatalError ? ErrorCode.PROVIDER_FATAL : ErrorCode.GENERAL)
+                        .build());
                 throw throwOnInit;
             }
+            emitProviderReady(ProviderEventDetails.builder().build());
         }
 
         @Override

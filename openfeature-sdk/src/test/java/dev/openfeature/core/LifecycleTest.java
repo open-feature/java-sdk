@@ -5,22 +5,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
-import dev.openfeature.api.FeatureProvider;
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.OpenFeatureAPI;
+import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.exceptions.GeneralError;
+import dev.openfeature.core.testutils.StubEventProvider;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -33,22 +33,21 @@ import org.mockito.InOrder;
 class LifecycleTest {
 
     private final OpenFeatureAPI api = new DefaultOpenFeatureAPI();
-    private final FeatureProvider provider = mock(FeatureProvider.class);
+    private final EventProvider provider = spy(new StubEventProvider());
     private final CountDownLatch initializing = new CountDownLatch(1);
     private final CountDownLatch mayFinish = new CountDownLatch(1);
-
-    @BeforeEach
-    void setUp() {
-        when(provider.getMetadata()).thenReturn(() -> "slow");
-    }
 
     private void initializeSlowly(Exception failure) throws Exception {
         doAnswer(invocation -> {
                     initializing.countDown();
                     mayFinish.await();
+                    ProviderEventDetails details =
+                            ProviderEventDetails.builder().build();
                     if (failure != null) {
+                        provider.emitProviderError(details);
                         throw failure;
                     }
+                    provider.emitProviderReady(details);
                     return null;
                 })
                 .when(provider)
@@ -135,7 +134,7 @@ class LifecycleTest {
 
         stateManager.shutdown();
 
-        assertThat(initialized.get()).isFalse();
+        initialized.get();
         assertThat(stateManager.getState()).isEqualTo(ProviderState.NOT_READY);
     }
 

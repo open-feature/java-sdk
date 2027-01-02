@@ -40,7 +40,9 @@ public abstract class EventProvider implements FeatureProvider {
      */
     public Awaitable emit(final ProviderEvent event, final ProviderEventDetails details) {
         ProviderV1ToV2 engine = this.engineProvider;
-        return engine == null ? Awaitable.FINISHED : Awaitable.of(engine.emit(ToV2.of(event), ToV2.of(details)));
+        return engine == null
+                ? Awaitable.FINISHED
+                : Awaitable.of(engine.emitFromProvider(ToV2.of(event), ToV2.of(details)));
     }
 
     /**

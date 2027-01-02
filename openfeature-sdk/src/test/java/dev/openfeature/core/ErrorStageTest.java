@@ -18,10 +18,10 @@ import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvaluation;
 import dev.openfeature.api.ProviderState;
 import dev.openfeature.api.Reason;
-import dev.openfeature.api.exceptions.FatalError;
 import dev.openfeature.api.exceptions.FlagNotFoundError;
 import dev.openfeature.api.exceptions.OpenFeatureError;
 import dev.openfeature.core.multiprovider.MultiProvider;
+import dev.openfeature.core.testutils.testProvider.TestProvider;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -67,9 +67,8 @@ class ErrorStageTest {
 
     @Test
     @DisplayName("a provider that failed for good comes without an exception")
-    void fatalProvider() throws Exception {
-        doThrow(new FatalError("wrong key")).when(provider).initialize(any(), any());
-        api.setProvider("fatal", provider);
+    void fatalProvider() {
+        api.setProvider("fatal", TestProvider.builder().initsToFatal());
         await().until(() -> api.getClient("fatal").getProviderState() == ProviderState.FATAL);
 
         FlagEvaluationDetails<String> details = api.getClient("fatal").getStringDetails("flag", "default");

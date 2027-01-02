@@ -84,11 +84,23 @@ public class TestProvider extends EventProvider {
         }
 
         if (fatalOnInit) {
-            throw new FatalError("TestProvider is set to fatal state, thus will throw on init");
+            var error = new FatalError("TestProvider is set to fatal state, thus will throw on init");
+            emitInitError(ErrorCode.PROVIDER_FATAL, error);
+            throw error;
         }
         if (errorOnInit) {
-            throw new RuntimeException("TestProvider is set to error state, thus will throw on init");
+            var error = new RuntimeException("TestProvider is set to error state, thus will throw on init");
+            emitInitError(ErrorCode.GENERAL, error);
+            throw error;
         }
+        emitProviderReady(ProviderEventDetails.builder().build());
+    }
+
+    private void emitInitError(ErrorCode errorCode, Exception error) {
+        emitProviderError(ProviderEventDetails.builder()
+                .errorCode(errorCode)
+                .message(error.getMessage())
+                .build());
     }
 
     @Override

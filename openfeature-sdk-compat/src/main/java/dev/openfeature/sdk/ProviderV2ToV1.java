@@ -44,8 +44,11 @@ final class ProviderV2ToV1 implements FeatureProvider {
 
     @Override
     public void initialize(EvaluationContext evaluationContext, String domain) throws Exception {
+        if (!(provider instanceof dev.openfeature.api.EventProvider)) {
+            return;
+        }
         try {
-            provider.initialize(ContextV1ToV2.of(evaluationContext), domain);
+            ((dev.openfeature.api.EventProvider) provider).initialize(ContextV1ToV2.of(evaluationContext), domain);
         } catch (dev.openfeature.api.exceptions.OpenFeatureError e) {
             throw ToV1.of(e);
         }

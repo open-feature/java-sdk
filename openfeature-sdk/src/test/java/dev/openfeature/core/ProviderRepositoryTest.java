@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
+import dev.openfeature.api.EventProvider;
 import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.exceptions.OpenFeatureError;
 import dev.openfeature.core.testutils.exception.TestException;
@@ -53,7 +54,7 @@ class ProviderRepositoryTest {
             @DisplayName("should reject null as default provider")
             void shouldRejectNullAsDefaultProvider() {
                 assertThatCode(() -> providerRepository.setProvider(
-                                null, mockAfterSet(), mockAfterInit(), mockAfterShutdown(), mockAfterError(), false))
+                                null, mockAfterSet(), mockOnReady(), mockAfterShutdown(), mockAfterError(), false))
                         .isInstanceOf(IllegalArgumentException.class);
             }
 
@@ -66,7 +67,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should immediately return when calling the provider mutator")
             void shouldImmediatelyReturnWhenCallingTheProviderMutator() throws Exception {
-                FeatureProvider featureProvider = createMockedProvider();
+                EventProvider featureProvider = createMockedProvider();
                 doDelayResponse(Duration.ofSeconds(10)).when(featureProvider).initialize(any(), isNull());
 
                 await().alias("wait for provider mutator to return")
@@ -76,7 +77,7 @@ class ProviderRepositoryTest {
                             providerRepository.setProvider(
                                     featureProvider,
                                     mockAfterSet(),
-                                    mockAfterInit(),
+                                    mockOnReady(),
                                     mockAfterShutdown(),
                                     mockAfterError(),
                                     false);
@@ -98,7 +99,7 @@ class ProviderRepositoryTest {
                                 DOMAIN_NAME,
                                 null,
                                 mockAfterSet(),
-                                mockAfterInit(),
+                                mockOnReady(),
                                 mockAfterShutdown(),
                                 mockAfterError(),
                                 false))
@@ -113,7 +114,7 @@ class ProviderRepositoryTest {
                                 null,
                                 provider,
                                 mockAfterSet(),
-                                mockAfterInit(),
+                                mockOnReady(),
                                 mockAfterShutdown(),
                                 mockAfterError(),
                                 false))
@@ -123,7 +124,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should immediately return when calling the domain provider mutator")
             void shouldImmediatelyReturnWhenCallingTheDomainProviderMutator() throws Exception {
-                FeatureProvider featureProvider = createMockedProvider();
+                EventProvider featureProvider = createMockedProvider();
                 doDelayResponse(Duration.ofSeconds(10)).when(featureProvider).initialize(any(), eq("a domain"));
 
                 await().alias("wait for provider mutator to return")
@@ -134,7 +135,7 @@ class ProviderRepositoryTest {
                                     "a domain",
                                     featureProvider,
                                     mockAfterSet(),
-                                    mockAfterInit(),
+                                    mockOnReady(),
                                     mockAfterShutdown(),
                                     mockAfterError(),
                                     false);
@@ -154,7 +155,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should immediately return when calling the provider mutator")
             void shouldImmediatelyReturnWhenCallingTheProviderMutator() throws Exception {
-                FeatureProvider newProvider = createMockedProvider();
+                EventProvider newProvider = createMockedProvider();
                 doDelayResponse(Duration.ofSeconds(10)).when(newProvider).initialize(any(), isNull());
 
                 await().alias("wait for provider mutator to return")
@@ -164,7 +165,7 @@ class ProviderRepositoryTest {
                             providerRepository.setProvider(
                                     newProvider,
                                     mockAfterSet(),
-                                    mockAfterInit(),
+                                    mockOnReady(),
                                     mockAfterShutdown(),
                                     mockAfterError(),
                                     false);
@@ -178,8 +179,8 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should not call shutdown if replaced default provider is bound as named provider")
             void shouldNotCallShutdownIfReplacedDefaultProviderIsBoundAsNamedProvider() {
-                FeatureProvider oldProvider = createMockedProvider();
-                FeatureProvider newProvider = createMockedProvider();
+                EventProvider oldProvider = createMockedProvider();
+                EventProvider newProvider = createMockedProvider();
                 setFeatureProvider(oldProvider);
                 setFeatureProvider(DOMAIN_NAME, oldProvider);
 
@@ -195,14 +196,14 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should immediately return when calling the provider mutator")
             void shouldImmediatelyReturnWhenCallingTheProviderMutator() throws Exception {
-                FeatureProvider newProvider = createMockedProvider();
+                EventProvider newProvider = createMockedProvider();
                 doDelayResponse(Duration.ofSeconds(10)).when(newProvider).initialize(any(), eq(DOMAIN_NAME));
 
                 Future<?> providerMutation = executorService.submit(() -> providerRepository.setProvider(
                         DOMAIN_NAME,
                         newProvider,
                         mockAfterSet(),
-                        mockAfterInit(),
+                        mockOnReady(),
                         mockAfterShutdown(),
                         mockAfterError(),
                         false));
@@ -216,8 +217,8 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should not call shutdown if replaced provider is bound to multiple names")
             void shouldNotCallShutdownIfReplacedProviderIsBoundToMultipleNames() throws InterruptedException {
-                FeatureProvider oldProvider = createMockedProvider();
-                FeatureProvider newProvider = createMockedProvider();
+                EventProvider oldProvider = createMockedProvider();
+                EventProvider newProvider = createMockedProvider();
                 setFeatureProvider(DOMAIN_NAME, oldProvider);
 
                 setFeatureProvider(ANOTHER_DOMAIN_NAME, oldProvider);
@@ -230,8 +231,8 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should not call shutdown if replaced provider is bound as default provider")
             void shouldNotCallShutdownIfReplacedProviderIsBoundAsDefaultProvider() {
-                FeatureProvider oldProvider = createMockedProvider();
-                FeatureProvider newProvider = createMockedProvider();
+                EventProvider oldProvider = createMockedProvider();
+                EventProvider newProvider = createMockedProvider();
                 setFeatureProvider(oldProvider);
                 setFeatureProvider(DOMAIN_NAME, oldProvider);
 
@@ -243,7 +244,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should not throw exception if provider throws one on shutdown")
             void shouldNotThrowExceptionIfProviderThrowsOneOnShutdown() {
-                FeatureProvider provider = createMockedProvider();
+                EventProvider provider = createMockedProvider();
                 doThrow(TestException.class).when(provider).shutdown();
                 setFeatureProvider(provider);
 
@@ -256,23 +257,23 @@ class ProviderRepositoryTest {
         @Nested
         class LifecyleLambdas {
             @Test
-            @DisplayName("should run afterSet, afterInit, afterShutdown on successful set/init")
+            @DisplayName("should run afterSet, onReady, afterShutdown on successful set")
             @SuppressWarnings("unchecked")
             void shouldRunLambdasOnSuccessful() {
                 Consumer<FeatureProviderStateManager> afterSet = mock(Consumer.class);
-                Consumer<FeatureProvider> afterInit = mock(Consumer.class);
+                Consumer<FeatureProviderStateManager> onReady = mock(Consumer.class);
                 Consumer<FeatureProvider> afterShutdown = mock(Consumer.class);
                 BiConsumer<FeatureProvider, OpenFeatureError> afterError = mock(BiConsumer.class);
 
                 FeatureProvider oldProvider = providerRepository.getProvider();
-                FeatureProvider featureProvider1 = createMockedProvider();
-                FeatureProvider featureProvider2 = createMockedProvider();
+                FeatureProvider featureProvider1 = mock(FeatureProvider.class);
+                FeatureProvider featureProvider2 = mock(FeatureProvider.class);
 
-                setFeatureProvider(featureProvider1, afterSet, afterInit, afterShutdown, afterError);
+                setFeatureProvider(featureProvider1, afterSet, onReady, afterShutdown, afterError);
                 setFeatureProvider(featureProvider2);
                 verify(afterSet, timeout(TIMEOUT))
                         .accept(argThat(manager -> manager.getProvider() == featureProvider1));
-                verify(afterInit, timeout(TIMEOUT)).accept(featureProvider1);
+                verify(onReady, timeout(TIMEOUT)).accept(argThat(manager -> manager.getProvider() == featureProvider1));
                 verify(afterShutdown, timeout(TIMEOUT)).accept(oldProvider);
                 verify(afterError, never()).accept(any(), any());
             }
@@ -282,16 +283,16 @@ class ProviderRepositoryTest {
             @SuppressWarnings("unchecked")
             void shouldRunLambdasOnError() throws Exception {
                 Consumer<FeatureProviderStateManager> afterSet = mock(Consumer.class);
-                Consumer<FeatureProvider> afterInit = mock(Consumer.class);
+                Consumer<FeatureProviderStateManager> onReady = mock(Consumer.class);
                 Consumer<FeatureProvider> afterShutdown = mock(Consumer.class);
                 BiConsumer<FeatureProvider, OpenFeatureError> afterError = mock(BiConsumer.class);
 
-                FeatureProvider errorFeatureProvider = createMockedErrorProvider();
+                EventProvider errorFeatureProvider = createMockedErrorProvider();
 
-                setFeatureProvider(errorFeatureProvider, afterSet, afterInit, afterShutdown, afterError);
+                setFeatureProvider(errorFeatureProvider, afterSet, onReady, afterShutdown, afterError);
                 verify(afterSet, timeout(TIMEOUT))
                         .accept(argThat(manager -> manager.getProvider() == errorFeatureProvider));
-                verify(afterInit, never()).accept(any());
+                verify(onReady, never()).accept(any());
                 ;
                 verify(afterError, timeout(TIMEOUT)).accept(eq(errorFeatureProvider), any());
             }
@@ -303,7 +304,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should complete shutdown successfully when executor terminates within timeout")
             void shouldCompleteShutdownSuccessfullyWhenExecutorTerminatesWithinTimeout() {
-                FeatureProvider provider = createMockedProvider();
+                EventProvider provider = createMockedProvider();
                 setFeatureProvider(provider);
 
                 assertThatCode(() -> providerRepository.shutdown()).doesNotThrowAnyException();
@@ -314,7 +315,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should force shutdown when executor does not terminate within timeout")
             void shouldForceShutdownWhenExecutorDoesNotTerminateWithinTimeout() throws Exception {
-                FeatureProvider provider = createMockedProvider();
+                EventProvider provider = createMockedProvider();
                 AtomicBoolean wasInterrupted = new AtomicBoolean(false);
                 doAnswer(invocation -> {
                             try {
@@ -345,7 +346,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should not hang indefinitely on shutdown")
             void shouldNotHangIndefinitelyOnShutdown() {
-                FeatureProvider provider = createMockedProvider();
+                EventProvider provider = createMockedProvider();
                 setFeatureProvider(provider);
 
                 await().alias("shutdown should complete within reasonable time")
@@ -359,7 +360,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should handle shutdown during provider initialization")
             void shouldHandleShutdownDuringProviderInitialization() throws Exception {
-                FeatureProvider slowInitProvider = createMockedProvider();
+                EventProvider slowInitProvider = createMockedProvider();
                 AtomicBoolean shutdownCalled = new AtomicBoolean(false);
 
                 doDelayResponse(Duration.ofMillis(500)).when(slowInitProvider).initialize(any(), isNull());
@@ -372,12 +373,7 @@ class ProviderRepositoryTest {
                         .shutdown();
 
                 providerRepository.setProvider(
-                        slowInitProvider,
-                        mockAfterSet(),
-                        mockAfterInit(),
-                        mockAfterShutdown(),
-                        mockAfterError(),
-                        false);
+                        slowInitProvider, mockAfterSet(), mockOnReady(), mockAfterShutdown(), mockAfterError(), false);
 
                 // Call shutdown while initialization is in progress
                 assertThatCode(() -> providerRepository.shutdown()).doesNotThrowAnyException();
@@ -389,8 +385,8 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should handle provider replacement during shutdown")
             void shouldHandleProviderReplacementDuringShutdown() throws Exception {
-                FeatureProvider oldProvider = createMockedProvider();
-                FeatureProvider newProvider = createMockedProvider();
+                EventProvider oldProvider = createMockedProvider();
+                EventProvider newProvider = createMockedProvider();
                 AtomicBoolean oldProviderShutdownCalled = new AtomicBoolean(false);
 
                 doAnswer(invocation -> {
@@ -401,11 +397,11 @@ class ProviderRepositoryTest {
                         .shutdown();
 
                 providerRepository.setProvider(
-                        oldProvider, mockAfterSet(), mockAfterInit(), mockAfterShutdown(), mockAfterError(), true);
+                        oldProvider, mockAfterSet(), mockOnReady(), mockAfterShutdown(), mockAfterError(), true);
 
                 // Replace provider (this will trigger old provider shutdown in background)
                 providerRepository.setProvider(
-                        newProvider, mockAfterSet(), mockAfterInit(), mockAfterShutdown(), mockAfterError(), false);
+                        newProvider, mockAfterSet(), mockOnReady(), mockAfterShutdown(), mockAfterError(), false);
 
                 assertThatCode(() -> providerRepository.shutdown()).doesNotThrowAnyException();
 
@@ -417,12 +413,12 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should prevent adding providers after shutdown has started")
             void shouldPreventAddingProvidersAfterShutdownHasStarted() {
-                FeatureProvider provider = createMockedProvider();
+                EventProvider provider = createMockedProvider();
                 setFeatureProvider(provider);
 
                 providerRepository.shutdown();
 
-                FeatureProvider newProvider = createMockedProvider();
+                EventProvider newProvider = createMockedProvider();
                 assertThatThrownBy(() -> setFeatureProvider(newProvider))
                         .isInstanceOf(IllegalStateException.class)
                         .hasMessageContaining("shutting down");
@@ -431,7 +427,7 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("prepareShutdown should return null on second call")
             void prepareShutdownShouldReturnNullOnSecondCall() {
-                FeatureProvider provider = createMockedProvider();
+                EventProvider provider = createMockedProvider();
                 setFeatureProvider(provider);
 
                 // First call should return managers list
@@ -447,8 +443,8 @@ class ProviderRepositoryTest {
             @Test
             @DisplayName("should fall back to direct shutdown when executor rejects tasks")
             void shouldFallBackToDirectShutdownWhenExecutorRejectsTasks() throws Exception {
-                FeatureProvider oldProvider = createMockedProvider();
-                FeatureProvider newProvider = createMockedProvider();
+                EventProvider oldProvider = createMockedProvider();
+                EventProvider newProvider = createMockedProvider();
                 AtomicBoolean initializationStarted = new AtomicBoolean(false);
                 AtomicBoolean proceedWithInit = new AtomicBoolean(false);
 
@@ -465,7 +461,7 @@ class ProviderRepositoryTest {
 
                 // Start async initialization (will block)
                 providerRepository.setProvider(
-                        oldProvider, mockAfterSet(), mockAfterInit(), mockAfterShutdown(), mockAfterError(), false);
+                        oldProvider, mockAfterSet(), mockOnReady(), mockAfterShutdown(), mockAfterError(), false);
 
                 // Wait for initialization to start
                 await().atMost(Duration.ofSeconds(1)).untilTrue(initializationStarted);
@@ -473,7 +469,7 @@ class ProviderRepositoryTest {
                 // Now set a new provider - this will trigger shutDownOld for oldProvider
                 // after initialization completes, but we haven't completed init yet
                 providerRepository.setProvider(
-                        newProvider, mockAfterSet(), mockAfterInit(), mockAfterShutdown(), mockAfterError(), false);
+                        newProvider, mockAfterSet(), mockOnReady(), mockAfterShutdown(), mockAfterError(), false);
 
                 // Call shutdown on repository - this will shutdown the executor
                 var managers = providerRepository.prepareShutdown();
@@ -494,8 +490,8 @@ class ProviderRepositoryTest {
     @Test
     @DisplayName("should shutdown all feature providers on shutdown")
     void shouldShutdownAllFeatureProvidersOnShutdown() {
-        FeatureProvider featureProvider1 = createMockedProvider();
-        FeatureProvider featureProvider2 = createMockedProvider();
+        EventProvider featureProvider1 = createMockedProvider();
+        EventProvider featureProvider2 = createMockedProvider();
 
         setFeatureProvider(featureProvider1);
         setFeatureProvider(DOMAIN_NAME, featureProvider1);
@@ -508,23 +504,23 @@ class ProviderRepositoryTest {
 
     private void setFeatureProvider(FeatureProvider provider) {
         providerRepository.setProvider(
-                provider, mockAfterSet(), mockAfterInit(), mockAfterShutdown(), mockAfterError(), false);
+                provider, mockAfterSet(), mockOnReady(), mockAfterShutdown(), mockAfterError(), false);
         waitForSettingProviderHasBeenCompleted(ProviderRepository::getProvider, provider);
     }
 
     private void setFeatureProvider(
             FeatureProvider provider,
             Consumer<FeatureProviderStateManager> afterSet,
-            Consumer<FeatureProvider> afterInit,
+            Consumer<FeatureProviderStateManager> onReady,
             Consumer<FeatureProvider> afterShutdown,
             BiConsumer<FeatureProvider, OpenFeatureError> afterError) {
-        providerRepository.setProvider(provider, afterSet, afterInit, afterShutdown, afterError, false);
+        providerRepository.setProvider(provider, afterSet, onReady, afterShutdown, afterError, false);
         waitForSettingProviderHasBeenCompleted(ProviderRepository::getProvider, provider);
     }
 
     private void setFeatureProvider(String namedProvider, FeatureProvider provider) {
         providerRepository.setProvider(
-                namedProvider, provider, mockAfterSet(), mockAfterInit(), mockAfterShutdown(), mockAfterError(), false);
+                namedProvider, provider, mockAfterSet(), mockOnReady(), mockAfterShutdown(), mockAfterError(), false);
         waitForSettingProviderHasBeenCompleted(repository -> repository.getProvider(namedProvider), provider);
     }
 
@@ -539,7 +535,7 @@ class ProviderRepositoryTest {
         return fp -> {};
     }
 
-    private Consumer<FeatureProvider> mockAfterInit() {
+    private Consumer<FeatureProviderStateManager> mockOnReady() {
         return fp -> {};
     }
 

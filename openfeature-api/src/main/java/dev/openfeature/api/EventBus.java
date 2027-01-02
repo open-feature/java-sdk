@@ -4,6 +4,10 @@ import java.util.function.Consumer;
 
 /**
  * Interface for attaching event handlers.
+ *
+ * <p>Each handler gets its events one at a time and in the order they were emitted. Different handlers run
+ * independently of each other, so a handler for errors and one for readiness may run in any order. Use
+ * {@link Client#getProviderState()} for the current state.
  */
 public interface EventBus<T> {
 

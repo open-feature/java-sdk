@@ -5,8 +5,10 @@ import java.util.List;
 
 /**
  * The interface implemented by upstream flag providers to resolve flags for
- * their service. If you want to support realtime events with your provider, you
- * should extend {@link EventProvider}
+ * their service.
+ *
+ * <p>A provider of this type has no start-up step and is ready as soon as it is registered. A provider that has to
+ * initialize itself, or has events to report, extends {@link EventProvider}.
  */
 public interface FeatureProvider {
 
@@ -168,39 +170,6 @@ public interface FeatureProvider {
      * @return provider evaluation containing the resolved value or an error
      */
     ProviderEvaluation<Value> getObjectEvaluation(String key, Value defaultValue, EvaluationContext ctx);
-
-    /**
-     * Called once before a provider is used to evaluate flags. Providers can override this method
-     * if they have special initialization needed prior to being called for flag evaluation.
-     *
-     * <p>It is ok if the method is expensive; it is executed in the background. All runtime
-     * exceptions will be caught and logged.
-     *
-     * @param evaluationContext the API-level evaluation context at the time of initialization
-     * @throws Exception any exception thrown here transitions the provider to
-     *     {@link ProviderState#ERROR} (or {@link ProviderState#FATAL} for
-     *     {@link dev.openfeature.api.exceptions.FatalError})
-     */
-    default void initialize(EvaluationContext evaluationContext) throws Exception {
-        // Intentionally left blank
-    }
-
-    /**
-     * This method is called before a provider is used to evaluate flags, with the
-     * bound domain supplied when the provider is registered to a named client.
-     *
-     * <p>
-     * The default provider is initialized with a {@code null} domain. Providers that
-     * maintain per-domain state (for example a persistent cache) should override this
-     * method and declare themselves {@linkplain #isDomainScoped() domain-scoped}.
-     * </p>
-     *
-     * @param evaluationContext the global evaluation context
-     * @param domain            the bound domain, or {@code null} for the default provider
-     */
-    default void initialize(EvaluationContext evaluationContext, String domain) throws Exception {
-        initialize(evaluationContext);
-    }
 
     /**
      * Returns whether this provider maintains state specific to a single domain that

@@ -14,10 +14,10 @@ import static org.mockito.Mockito.verify;
 
 import dev.openfeature.api.EvaluationContext;
 import dev.openfeature.api.EventProvider;
-import dev.openfeature.api.FeatureProvider;
 import dev.openfeature.api.Metadata;
 import dev.openfeature.api.OpenFeatureAPI;
 import dev.openfeature.api.ProviderEvaluation;
+import dev.openfeature.api.ProviderEventDetails;
 import dev.openfeature.api.Value;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -99,7 +99,7 @@ class DomainScopedProviderSpecTest {
     @DisplayName("allows rebinding a domain-scoped provider to the same named domain")
     void allowsRebindingDomainScopedProviderToSameNamedDomain() throws Exception {
         DomainScopedTestProvider provider = new DomainScopedTestProvider();
-        FeatureProvider replacement = mock(FeatureProvider.class);
+        EventProvider replacement = mock(EventProvider.class);
         doReturn(true).when(replacement).isDomainScoped();
 
         api.setProvider(DOMAIN_A, provider);
@@ -151,7 +151,7 @@ class DomainScopedProviderSpecTest {
     @Test
     @DisplayName("allows binding a non-domain-scoped provider to multiple domains")
     void allowsBindingNonDomainScopedProviderToMultipleDomains() throws Exception {
-        FeatureProvider provider = mock(FeatureProvider.class);
+        EventProvider provider = mock(EventProvider.class);
         Metadata metadata = mock(Metadata.class);
         doReturn("shared-provider").when(metadata).name();
         doReturn(metadata).when(provider).getMetadata();
@@ -199,6 +199,7 @@ class DomainScopedProviderSpecTest {
         public void initialize(EvaluationContext evaluationContext, String domain) {
             initializeCount.incrementAndGet();
             initDomain.set(domain);
+            emitProviderReady(ProviderEventDetails.builder().build());
         }
 
         @Override
