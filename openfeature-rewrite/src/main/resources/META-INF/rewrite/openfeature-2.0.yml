@@ -63,6 +63,7 @@ recipeList:
   - dev.openfeature.rewrite.UseBuilders
   - dev.openfeature.rewrite.MarkManualSteps
   - dev.openfeature.rewrite.MigrateErrorHooks
+  - dev.openfeature.rewrite.MigrateInitialize
   - dev.openfeature.rewrite.RenameBuilders
   - dev.openfeature.rewrite.RenameAccessors
   - dev.openfeature.rewrite.MoveStaticImports
